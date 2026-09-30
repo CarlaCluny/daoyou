@@ -1,8 +1,9 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
-import { useNavigate } from 'react-router';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { AdminButton } from '../../_components/AdminButton';
+import { AdminSection } from '../../_components/AdminSection';
 import { RewardSelectionEditor } from '../../_components/RewardSelectionEditor';
 import {
   createSpiritStoneDraft,
@@ -68,9 +69,7 @@ export function RedeemCodeCreateForm() {
       const finalCode = data.redeemCode?.code || '';
       setCreatedCode(finalCode);
       pushToast({
-        message: finalCode
-          ? `创建成功：${finalCode}`
-          : '兑换码创建成功',
+        message: finalCode ? `创建成功：${finalCode}` : '兑换码创建成功',
         tone: 'success',
       });
       navigate('/admin/redeem-codes');
@@ -85,78 +84,85 @@ export function RedeemCodeCreateForm() {
   };
 
   return (
-    <div className="space-y-4">
-      <InkInput
-        label="兑换码（可选，留空自动生成）"
-        value={code}
-        onChange={(value) => setCode(value.toUpperCase())}
-        placeholder="例如：SPRING2026"
-        disabled={loading}
-      />
-
-      <RewardSelectionEditor
-        value={rewardSelections}
-        onChange={setRewardSelections}
-        disabled={loading}
-      />
-
-      <InkInput
-        label="邮件标题"
-        value={mailTitle}
-        onChange={setMailTitle}
-        placeholder="例如：活动兑换奖励"
-        disabled={loading}
-      />
-
-      <InkInput
-        label="邮件正文"
-        value={mailContent}
-        onChange={setMailContent}
-        placeholder="请输入奖励邮件正文"
-        multiline
-        rows={6}
-        disabled={loading}
-      />
-
-      <InkInput
-        label="总次数（可选，留空=不限）"
-        value={totalLimit}
-        onChange={setTotalLimit}
-        placeholder="例如：100"
-        disabled={loading}
-      />
-
-      <div className="grid gap-3 md:grid-cols-2">
+    <div className="admin-form-stack">
+      <AdminSection
+        title="基本设置"
+        description="设置兑换码和领取奖励时收到的邮件。"
+      >
         <InkInput
-          label="生效时间（可选）"
-          type="datetime-local"
-          value={startsAt}
-          onChange={(value) => setStartsAt(value)}
+          label="兑换码（可选，留空自动生成）"
+          value={code}
+          onChange={(value) => setCode(value.toUpperCase())}
+          placeholder="例如：SPRING2026"
           disabled={loading}
         />
         <InkInput
-          label="结束时间（可选）"
-          type="datetime-local"
-          value={endsAt}
-          onChange={(value) => setEndsAt(value)}
+          label="邮件标题"
+          value={mailTitle}
+          onChange={setMailTitle}
+          placeholder="例如：活动兑换奖励"
           disabled={loading}
         />
-      </div>
+        <InkInput
+          label="邮件正文"
+          value={mailContent}
+          onChange={setMailContent}
+          placeholder="请输入奖励邮件正文"
+          multiline
+          rows={6}
+          disabled={loading}
+        />
+      </AdminSection>
 
-      {createdCode && (
-        <p className="text-ink-secondary text-sm">
-          最新创建兑换码：<span className="font-mono">{createdCode}</span>
-        </p>
-      )}
+      <AdminSection title="使用限制" description="设置可兑换次数和有效时间。">
+        <InkInput
+          label="总次数（可选，留空=不限）"
+          value={totalLimit}
+          onChange={setTotalLimit}
+          placeholder="例如：100"
+          disabled={loading}
+        />
+        <div className="admin-form-grid">
+          <InkInput
+            label="生效时间（可选）"
+            type="datetime-local"
+            value={startsAt}
+            onChange={(value) => setStartsAt(value)}
+            disabled={loading}
+          />
+          <InkInput
+            label="结束时间（可选）"
+            type="datetime-local"
+            value={endsAt}
+            onChange={(value) => setEndsAt(value)}
+            disabled={loading}
+          />
+        </div>
+      </AdminSection>
 
-      <div className="flex flex-wrap gap-3">
-        <InkButton variant="primary" onClick={submit} disabled={loading}>
-          {loading ? '创建中...' : '创建兑换码'}
-        </InkButton>
-        <InkButton href="/admin/redeem-codes" variant="secondary">
-          返回列表
-        </InkButton>
-      </div>
+      <AdminSection title="奖励内容" description="配置兑换成功后发放的奖励。">
+        <RewardSelectionEditor
+          value={rewardSelections}
+          onChange={setRewardSelections}
+          disabled={loading}
+        />
+      </AdminSection>
+
+      <AdminSection title="创建兑换码">
+        {createdCode && (
+          <p className="text-ink-secondary text-sm" role="status">
+            最新创建兑换码：<span className="font-mono">{createdCode}</span>
+          </p>
+        )}
+        <div className="admin-form-actions">
+          <AdminButton variant="primary" onClick={submit} disabled={loading}>
+            {loading ? '创建中...' : '创建兑换码'}
+          </AdminButton>
+          <AdminButton href="/admin/redeem-codes" variant="secondary">
+            返回列表
+          </AdminButton>
+        </div>
+      </AdminSection>
     </div>
   );
 }

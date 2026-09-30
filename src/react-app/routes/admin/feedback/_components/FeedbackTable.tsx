@@ -1,7 +1,9 @@
-import { InkButton, InkSelect, inkFieldVariants } from '@app/components/ui';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { InkSelect, inkFieldVariants } from '@app/components/ui';
 import { cn } from '@shared/lib/cn';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AdminButton as InkButton } from '../../_components/AdminButton';
+import { AdminDrawer } from '../../_components/AdminDrawer';
 
 type FeedbackType = 'bug' | 'feature' | 'balance' | 'other';
 type FeedbackStatus = 'pending' | 'processing' | 'resolved' | 'closed';
@@ -50,6 +52,8 @@ export function FeedbackTable() {
   const [adminMessages, setAdminMessages] = useState<Record<string, string>>(
     {},
   );
+  const [detailMessage, setDetailMessage] = useState('');
+  const writeLock = useRef(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -124,6 +128,9 @@ export function FeedbackTable() {
   };
 
   const updateStatus = async (id: string, newStatus: FeedbackStatus) => {
+    if (writeLock.current) return;
+    writeLock.current = true;
+    setDetailMessage('');
     try {
       setUpdatingId(id);
       const adminMessage = adminMessages[id]?.trim();
@@ -145,18 +152,22 @@ export function FeedbackTable() {
       } else {
         message = '状态已更新并通知用户';
       }
+      setDetailMessage(message);
       pushToast({ message, tone: 'success' });
       await fetchFeedbacks();
     } catch (error) {
+      setDetailMessage(error instanceof Error ? error.message : '更新状态失败');
       pushToast({
         message: error instanceof Error ? error.message : '更新状态失败',
         tone: 'danger',
       });
     } finally {
+      writeLock.current = false;
       setUpdatingId(null);
     }
   };
 
+  const detailItem = items.find((item) => item.id === expandedId);
   const totalPages = Math.ceil(total / limit);
 
   const formatTime = (dateStr: string) => {
@@ -182,6 +193,7 @@ export function FeedbackTable() {
       {/* 筛选条件 */}
       <div className="flex flex-wrap items-center gap-3">
         <InkSelect
+          label="处理状态"
           size="sm"
           value={status}
           onChange={(value) => {
@@ -196,6 +208,7 @@ export function FeedbackTable() {
           <option value="closed">已关闭</option>
         </InkSelect>
         <InkSelect
+          label="反馈类型"
           size="sm"
           value={type}
           onChange={(value) => {
@@ -212,6 +225,7 @@ export function FeedbackTable() {
         <input
           type="text"
           placeholder="搜索内容..."
+          aria-label="搜索反馈内容"
           className={cn(inkFieldVariants({ size: 'sm' }), 'min-w-[200px]')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -224,7 +238,7 @@ export function FeedbackTable() {
 
       {/* 表格 */}
       <div className="border-ink/15 bg-bgpaper/80 overflow-x-auto border border-dashed">
-        <table className="w-full min-w-[800px] text-sm">
+        <table className="admin-responsive-list w-full min-w-[800px] text-sm">
           <thead className="border-ink/10 text-ink-secondary border-b text-left">
             <tr>
               <th className="w-24 px-3 py-2">状态</th>
@@ -249,110 +263,127 @@ export function FeedbackTable() {
               </tr>
             ) : (
               items.map((item) => (
-                <>
-                  <tr
-                    key={item.id}
-                    className="border-ink/8 hover:bg-ink/5 cursor-pointer border-b"
-                    onClick={() =>
-                      setExpandedId(expandedId === item.id ? null : item.id)
-                    }
+                <tr
+                  key={item.id}
+                  className="border-ink/8 hover:bg-ink/5 cursor-pointer border-b"
+                >
+                  <td
+                    data-label="状态"
+                    className={`px-3 py-2 font-medium ${STATUS_COLORS[item.status]}`}
                   >
-                    <td
-                      className={`px-3 py-2 font-medium ${STATUS_COLORS[item.status]}`}
+                    {STATUS_LABELS[item.status]}
+                  </td>
+                  <td data-label="类型" className="px-3 py-2">
+                    {TYPE_LABELS[item.type]}
+                  </td>
+                  <td
+                    data-label="内容摘要"
+                    className="max-w-[300px] truncate px-3 py-2"
+                  >
+                    <button
+                      type="button"
+                      className="admin-feedback-link"
+                      onClick={() => {
+                        setDetailMessage('');
+                        setExpandedId(item.id);
+                      }}
+                      aria-label={`查看反馈 ${truncateContent(item.content, 20)}`}
                     >
-                      {STATUS_LABELS[item.status]}
-                    </td>
-                    <td className="px-3 py-2">{TYPE_LABELS[item.type]}</td>
-                    <td className="max-w-[300px] truncate px-3 py-2">
                       {truncateContent(item.content)}
-                    </td>
-                    <td className="px-3 py-2">{item.cultivatorName || '-'}</td>
-                    <td className="text-ink-secondary px-3 py-2">
-                      {formatTime(item.createdAt)}
-                    </td>
-                  </tr>
-                  {expandedId === item.id && (
-                    <tr
-                      key={`${item.id}-detail`}
-                      className="border-ink/8 bg-ink/3 border-b"
-                    >
-                      <td className="px-3 py-4" colSpan={5}>
-                        <div className="space-y-3">
-                          <div>
-                            <span className="font-semibold">完整内容：</span>
-                            <p className="mt-1 whitespace-pre-wrap">
-                              {item.content}
-                            </p>
-                          </div>
-                          <div className="text-ink-secondary flex gap-6 text-sm">
-                            <span>用户：{item.userId}</span>
-                            {item.cultivatorName && (
-                              <span>
-                                角色：{item.cultivatorName}
-                                {item.cultivatorRealm &&
-                                  ` (${item.cultivatorRealm})`}
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`feedback-admin-message-${item.id}`}
-                              className="text-ink-secondary text-sm"
-                            >
-                              管理员留言（会附在站内信中）
-                            </label>
-                            <textarea
-                              id={`feedback-admin-message-${item.id}`}
-                              className={cn(
-                                inkFieldVariants({ size: 'sm' }),
-                                'mt-1 min-h-20',
-                              )}
-                              placeholder="可选：填写给用户的说明、处理结果或补偿原因"
-                              value={adminMessages[item.id] ?? ''}
-                              onChange={(e) =>
-                                setAdminMessages((prev) => ({
-                                  ...prev,
-                                  [item.id]: e.target.value,
-                                }))
-                              }
-                              maxLength={1000}
-                            />
-                          </div>
-                          <div className="flex gap-2">
-                            <span className="text-ink-secondary text-sm">
-                              状态：
-                            </span>
-                            {(
-                              [
-                                'pending',
-                                'processing',
-                                'resolved',
-                                'closed',
-                              ] as FeedbackStatus[]
-                            ).map((s) => (
-                              <InkButton
-                                key={s}
-                                disabled={updatingId === item.id}
-                                onClick={() => updateStatus(item.id, s)}
-                                variant={item.status === s ? 'primary' : 'secondary'}
-                              >
-                                {s === 'resolved'
-                                  ? `${STATUS_LABELS[s]} (+8000灵石)`
-                                  : STATUS_LABELS[s]}
-                              </InkButton>
-                            ))}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </>
+                    </button>
+                  </td>
+                  <td data-label="角色" className="px-3 py-2">
+                    {item.cultivatorName || '-'}
+                  </td>
+                  <td
+                    data-label="提交时间"
+                    className="text-ink-secondary px-3 py-2"
+                  >
+                    {formatTime(item.createdAt)}
+                  </td>
+                </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
 
+      <AdminDrawer
+        isOpen={Boolean(detailItem)}
+        onClose={() => setExpandedId(null)}
+        title="反馈详情与处理"
+        busy={updatingId !== null}
+      >
+        {detailMessage && (
+          <p role="status" className="admin-readout mb-4">
+            {detailMessage}
+          </p>
+        )}
+        {detailItem && (
+          <div className="admin-form-surface admin-section-stack">
+            <div>
+              <span className="font-semibold">完整内容：</span>
+              <p className="mt-1 whitespace-pre-wrap">{detailItem.content}</p>
+            </div>
+            <div className="admin-readout flex flex-wrap gap-4 text-sm break-all">
+              <span>用户：{detailItem.userId}</span>
+              {detailItem.cultivatorName && (
+                <span>
+                  角色：{detailItem.cultivatorName}
+                  {detailItem.cultivatorRealm &&
+                    ` (${detailItem.cultivatorRealm})`}
+                </span>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor={`feedback-admin-message-${detailItem.id}`}
+                className="text-ink-secondary text-sm"
+              >
+                管理员留言（会附在站内信中）
+              </label>
+              <textarea
+                id={`feedback-admin-message-${detailItem.id}`}
+                className={cn(
+                  inkFieldVariants({ size: 'sm' }),
+                  'mt-1 min-h-20',
+                )}
+                placeholder="可选：填写给用户的说明、处理结果或补偿原因"
+                value={adminMessages[detailItem.id] ?? ''}
+                onChange={(e) =>
+                  setAdminMessages((prev) => ({
+                    ...prev,
+                    [detailItem.id]: e.target.value,
+                  }))
+                }
+                maxLength={1000}
+              />
+            </div>
+            <div className="admin-form-actions">
+              <span className="text-ink-secondary text-sm">状态：</span>
+              {(
+                [
+                  'pending',
+                  'processing',
+                  'resolved',
+                  'closed',
+                ] as FeedbackStatus[]
+              ).map((s) => (
+                <InkButton
+                  key={s}
+                  disabled={updatingId === detailItem.id}
+                  onClick={() => updateStatus(detailItem.id, s)}
+                  variant={detailItem.status === s ? 'primary' : 'secondary'}
+                >
+                  {s === 'resolved'
+                    ? `${STATUS_LABELS[s]} (+8000灵石)`
+                    : STATUS_LABELS[s]}
+                </InkButton>
+              ))}
+            </div>
+          </div>
+        )}
+      </AdminDrawer>
       {/* 分页 */}
       {totalPages > 1 && (
         <div className="text-ink-secondary flex items-center justify-between text-sm">

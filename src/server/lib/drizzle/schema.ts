@@ -1,9 +1,12 @@
+import type { NpcSettings, NpcActionPlan, NpcActionKind } from '@shared/contracts/npcActors';
 import type { BattleReplayV1 } from '@shared/contracts/battleReplay';
 import type {
   ResourceChangeOperation,
   ResourceScopeKind,
   ResourceTopic,
 } from '@shared/contracts/resources';
+import type { SecretRealmReward } from '@shared/contracts/secretRealmRewards';
+import type { SpiritFieldPlotState } from '@shared/engine/spirit-field/types';
 import type {
   ItemLibraryEditorConfig,
   ItemLibraryPayload,
@@ -18,11 +21,12 @@ import type {
   PillFamily,
 } from '@shared/types/consumable';
 import type { MailAttachment } from '@shared/types/mail';
-import type { SpiritFieldPlotState } from '@shared/engine/spirit-field/types';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  bigserial,
   boolean,
+  date,
   doublePrecision,
   index,
   integer,
@@ -112,7 +116,6 @@ export const cultivators = pgTable(
   ],
 );
 
-
 // 个人灵田领域聚合：不再寄生 cultivators.game_settings。
 export const spiritFields = pgTable(
   'wanjiedaoyou_spirit_fields',
@@ -124,10 +127,7 @@ export const spiritFields = pgTable(
     selfHarvestCount: integer('self_harvest_count').notNull().default(0),
     totalCareCount: integer('total_care_count').notNull().default(0),
     starterClaimed: boolean('starter_claimed').notNull().default(false),
-    plots: jsonb('plots')
-      .$type<SpiritFieldPlotState[]>()
-      .notNull()
-      .default([]),
+    plots: jsonb('plots').$type<SpiritFieldPlotState[]>().notNull().default([]),
     version: integer('version').notNull().default(1),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
@@ -1741,3 +1741,218 @@ export const creationProducts = pgTable(
     ),
   ],
 );
+
+// 固定奖励秘境：配置开关、持久化进度与后台审计相互独立。
+export const secretRealms = pgTable('wanjiedaoyou_secret_realms', {
+  rewards: jsonb('rewards').$type<SecretRealmReward[]>(),
+  id: varchar('id', { length: 64 }).primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  version: integer('version').notNull().default(1),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+export const secretRealmRuns = pgTable(
+  'wanjiedaoyou_secret_realm_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cultivatorId: uuid('cultivator_id')
+      .notNull()
+      .references(() => cultivators.id, { onDelete: 'cascade' }),
+    realmId: varchar('realm_id', { length: 64 })
+      .notNull()
+      .references(() => secretRealms.id),
+    entryDay: varchar('entry_day', { length: 10 }).notNull(),
+    readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('secret_realm_daily_unique').on(
+      table.cultivatorId,
+      table.realmId,
+      table.entryDay,
+    ),
+    index('secret_realm_player_idx').on(
+      table.cultivatorId,
+      table.realmId,
+      table.createdAt,
+    ),
+  ],
+);
+export const secretRealmAudit = pgTable('wanjiedaoyou_secret_realm_audit', {
+  rewards: jsonb('rewards').$type<SecretRealmReward[]>(),
+  id: uuid('id').primaryKey().defaultRandom(),
+  realmId: varchar('realm_id', { length: 64 })
+    .notNull()
+    .references(() => secretRealms.id),
+  actorId: text('actor_id').notNull(),
+  enabled: boolean('enabled').notNull(),
+  version: integer('version').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// Account-scoped, as the original Redis limit: reincarnation never resets a batch.
+export const marketPurchaseReceipts = pgTable(
+  'wanjiedaoyou_market_purchase_receipts',
+  {
+    userId: uuid('user_id').notNull(),
+    nodeId: text('node_id').notNull(),
+    layer: varchar('layer', { length: 16 }).notNull(),
+    cycle: bigint('cycle', { mode: 'number' }).notNull(),
+    listingId: text('listing_id').notNull(),
+    legacy: boolean('legacy').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'market_purchase_receipts_pk',
+      columns: [
+        table.userId,
+        table.nodeId,
+        table.layer,
+        table.cycle,
+        table.listingId,
+      ],
+    }),
+  ],
+);
+
+// Administrative power-template changes retain a private, transactional restore snapshot.
+export const adminPowerTemplateHistory = pgTable(
+  'wanjiedaoyou_admin_power_template_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requestId: uuid('request_id').notNull(),
+    actorUserId: text('actor_user_id').notNull(),
+    cultivatorId: uuid('cultivator_id')
+      .notNull()
+      .references(() => cultivators.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    restoredFrom: uuid('restored_from'),
+    realm: text('realm').notNull(),
+    stage: text('stage').notNull(),
+    beforeSnapshot: jsonb('before_snapshot').notNull(),
+    afterFingerprint: text('after_fingerprint').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('admin_power_template_request_idx').on(table.requestId),
+    index('admin_power_template_player_idx').on(
+      table.cultivatorId,
+      table.createdAt,
+    ),
+  ],
+);
+
+// 灵石统计保留历史，不级联删除角色的已发生流水。所有写入由数据库触发器维护。
+export const spiritStoneTracking = pgTable(
+  'wanjiedaoyou_spirit_stone_tracking',
+  {
+    id: integer('id').primaryKey(),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+export const spiritStoneLedger = pgTable(
+  'wanjiedaoyou_spirit_stone_ledger',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    cultivatorId: uuid('cultivator_id').notNull(),
+    day: date('day').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    source: varchar('source', { length: 128 }).notNull(),
+    delta: integer('delta').notNull(),
+    balanceBefore: integer('balance_before').notNull(),
+    balanceAfter: integer('balance_after').notNull(),
+  },
+  (table) => [
+    index('spirit_stone_ledger_player_day_idx').on(
+      table.cultivatorId,
+      table.day,
+      table.id,
+    ),
+  ],
+);
+export const spiritStoneDaily = pgTable(
+  'wanjiedaoyou_spirit_stone_daily',
+  {
+    cultivatorId: uuid('cultivator_id').notNull(),
+    day: date('day').notNull(),
+    playerName: varchar('player_name', { length: 100 }).notNull(),
+    realm: varchar('realm', { length: 20 }).notNull(),
+    stage: varchar('stage', { length: 10 }).notNull(),
+    income: bigint('income', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+    expense: bigint('expense', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+    transactionCount: bigint('transaction_count', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.cultivatorId, table.day] }),
+    index('spirit_stone_daily_day_idx').on(table.day),
+  ],
+);
+
+// Autonomous world characters: no Better Auth account or login credentials.
+export const npcWorldSettings = pgTable('wanjiedaoyou_npc_world_settings', {
+ id: varchar('id',{length:24}).primaryKey(),
+ config: jsonb('config').$type<NpcSettings>().notNull(),
+ lastTickAt: timestamp('last_tick_at'),
+ version: integer('version').notNull().default(1),
+ updatedBy: text('updated_by'),
+ updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+export const npcActors = pgTable('wanjiedaoyou_npc_actors', {
+ id: uuid('id').primaryKey().defaultRandom(),
+ cultivatorId: uuid('cultivator_id').references(()=>cultivators.id,{onDelete:'cascade'}).notNull(),
+ userId: uuid('user_id').notNull(),
+ personality: varchar('personality',{length:24}).notNull(),
+ enabled: boolean('enabled').notNull().default(true),
+ version: integer('version').notNull().default(1),
+ nextActionAt: timestamp('next_action_at').notNull().defaultNow(),
+ currentActionId: uuid('current_action_id'),
+ leaseUntil: timestamp('lease_until'),
+ lastActionAt: timestamp('last_action_at'),
+ lastSummary: text('last_summary'), lastError: text('last_error'),
+ day: varchar('day',{length:10}).notNull(),
+ actionsToday: integer('actions_today').notNull().default(0),
+ listingsToday: integer('listings_today').notNull().default(0),
+ rankingsToday: integer('rankings_today').notNull().default(0),
+ spawnRequestId: uuid('spawn_request_id').notNull(),
+ createdBy: text('created_by').notNull(), createdAt: timestamp('created_at').notNull().defaultNow(),
+},table=>[
+ uniqueIndex('npc_actors_cultivator_unique').on(table.cultivatorId),
+ uniqueIndex('npc_actors_user_unique').on(table.userId),
+ index('npc_actors_due_idx').on(table.enabled,table.nextActionAt),
+ index('npc_actors_spawn_idx').on(table.spawnRequestId),
+]);
+export const npcActionLogs = pgTable('wanjiedaoyou_npc_action_logs', {
+ id: uuid('id').primaryKey(),
+ actorId: uuid('actor_id').references(()=>npcActors.id,{onDelete:'cascade'}).notNull(),
+ kind: varchar('kind',{length:32}).$type<NpcActionKind>().notNull(),
+ plan: jsonb('plan').$type<NpcActionPlan>().notNull(),
+ status: varchar('status',{length:24}).notNull(), summary: text('summary').notNull(),
+ createdAt: timestamp('created_at').notNull().defaultNow(), finishedAt: timestamp('finished_at'),
+},table=>[index('npc_action_actor_created_idx').on(table.actorId,table.createdAt),index('npc_action_created_idx').on(table.createdAt)]);
+export const npcAdminAudit = pgTable('wanjiedaoyou_npc_admin_audit', {
+ id: uuid('id').primaryKey().defaultRandom(),adminId:text('admin_id').notNull(),
+ action:varchar('action',{length:40}).notNull(),details:jsonb('details').notNull(),
+ requestId:uuid('request_id'),createdAt:timestamp('created_at').notNull().defaultNow(),
+},table=>[uniqueIndex('npc_admin_request_unique').on(table.requestId),index('npc_admin_created_idx').on(table.createdAt)]);

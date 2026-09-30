@@ -5,7 +5,7 @@ export default function EditTemplatePage() {
   const { id = '' } = useParams();
 
   return (
-    <div className="space-y-5">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.2em]">
           EDIT TEMPLATE
@@ -13,9 +13,9 @@ export default function EditTemplatePage() {
         <h2 className="font-heading text-ink mt-2 text-4xl">编辑模板</h2>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
+      <div className="admin-form-host">
         <EditTemplateClient id={id} />
-      </section>
+      </div>
     </div>
   );
 }

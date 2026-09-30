@@ -13,6 +13,12 @@ import { resourceEngine } from '@server/lib/services/resource/ResourceEngine';
 import { generateAiObject } from '@server/utils/aiClient';
 import { stableCompactStringify } from '@server/utils/llmPayload';
 import { getRealmStageNaturalAttributeValue } from '@shared/config/realmProgression';
+import { TIANLING_PILL } from '@shared/config/secretRealmPill';
+import {
+  hasClearedTianling,
+  secretRealmDay,
+  TIANLING_MAP_NODE_ID,
+} from '@shared/config/secretRealms';
 import type { CultivatorDisplayInput } from '@shared/engine/battle-v5/adapters/CultivatorDisplayAdapter';
 import { getCultivatorDisplayAttributes } from '@shared/engine/battle-v5/adapters/CultivatorDisplayAdapter';
 import { EnemyGenerator } from '@shared/engine/enemyGenerator';
@@ -55,7 +61,12 @@ import type { Cultivator } from '@shared/types/cultivator';
 import { randomUUID } from 'crypto';
 import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { getExecutor, type DbTransaction } from '../drizzle/db';
-import { dungeonHistories, dungeonRuns } from '../drizzle/schema';
+import {
+  dungeonHistories,
+  dungeonRuns,
+  secretRealmRuns,
+  secretRealms,
+} from '../drizzle/schema';
 import { redis } from '../redis';
 import { parseRedisJson } from '../redis/json';
 import {
@@ -67,6 +78,15 @@ import {
 import { executePersistentWorldBattle } from '../services/BattleStateCoordinator';
 import { ConditionService } from '../services/ConditionService';
 import { QiService } from '../services/QiService';
+import {
+  createSecretRealmEnemy,
+  secretRealmBattleFragment,
+} from '../services/SecretRealmCombat';
+import { getSecretRealmMatcher } from '../services/SecretRealmMatcher';
+import {
+  applySecretRealmGains,
+  compileSecretRealmRewards,
+} from '../services/SecretRealmRewards';
 import { ServerEnemyCopyProvider } from '../services/ServerEnemyCopyProvider';
 import {
   buildDungeonRoundLlmContext,
@@ -169,6 +189,7 @@ export interface DungeonPersistenceSettlement {
   progress?: Cultivator['cultivation_progress'];
   profile?: {
     lifespan?: number;
+    attributes?: Cultivator['attributes'];
   };
   inventoryChanges?: ResourceOperationSettlement['inventoryChanges'];
 }
@@ -207,6 +228,9 @@ function toDungeonPersistenceSettlement(
   if (!settlement) return {};
   return {
     currency: {
+      ...(settlement.qi !== undefined
+        ? { qi: settlement.qi, qiLastRefreshedAt: settlement.qiLastRefreshedAt }
+        : {}),
       ...(settlement.spiritStones !== undefined
         ? { spiritStones: settlement.spiritStones }
         : {}),
@@ -214,9 +238,12 @@ function toDungeonPersistenceSettlement(
         ? { reputation: settlement.reputation }
         : {}),
     },
-    ...(settlement.lifespan !== undefined
-      ? { profile: { lifespan: settlement.lifespan } }
-      : {}),
+    profile: {
+      ...(settlement.lifespan !== undefined
+        ? { lifespan: settlement.lifespan }
+        : {}),
+      ...(settlement.attributes ? { attributes: settlement.attributes } : {}),
+    },
     ...(settlement.cultivationProgress
       ? { progress: settlement.cultivationProgress }
       : {}),
@@ -927,12 +954,58 @@ export class DungeonService {
         qiReservationOpen = true;
       }
 
+      let secretRealm: DungeonState['secretRealm'];
+      if (mapNodeId === TIANLING_MAP_NODE_ID) {
+        if (!options.deferPersistence)
+          throw new Error('天灵秘境须由玩家命令事务进入');
+        const [setting] = await getExecutor()
+          .select()
+          .from(secretRealms)
+          .where(eq(secretRealms.id, 'tianling'));
+        if (!setting?.enabled)
+          throw new DungeonFlowError(
+            DungeonFlowErrorCode.INVALID_STATE,
+            '天灵秘境暂未开放',
+            409,
+          );
+        const [used] = await getExecutor()
+          .select({ id: secretRealmRuns.id })
+          .from(secretRealmRuns)
+          .where(
+            and(
+              eq(secretRealmRuns.cultivatorId, cultivatorId),
+              eq(secretRealmRuns.realmId, 'tianling'),
+              eq(secretRealmRuns.entryDay, secretRealmDay(new Date())),
+            ),
+          );
+        if (used)
+          throw new DungeonFlowError(
+            DungeonFlowErrorCode.INVALID_STATE,
+            '今日天灵秘境挑战次数已用完',
+            409,
+          );
+        const combat = await loadCultivatorCombatInput(cultivatorId);
+        if (!combat) throw new Error('无法读取角色战斗状态');
+        try {
+          secretRealm = await getSecretRealmMatcher().match(
+            combat.cultivator,
+            randomUUID(),
+          );
+        } catch (error) {
+          throw new DungeonFlowError(
+            DungeonFlowErrorCode.INVALID_STATE,
+            error instanceof Error ? error.message : '匹配失败，请稍后重试',
+            409,
+          );
+        }
+      }
       // 2. 初始状态
       const state: DungeonState = {
         ...context,
         mapNodeId, // 保存地图节点ID
         currentRound: 1,
-        maxRounds: 5, // 建议固定或根据地图设定
+        maxRounds: secretRealm ? 3 : 5,
+        secretRealm,
         history: [],
         dangerScore: 10,
         isFinished: false,
@@ -1453,20 +1526,25 @@ export class DungeonService {
       mapConfig,
     );
 
-    const draft = await dungeonEnemyGenerator.enrichNarrative(
-      dungeonEnemyGenerator.buildDraft({
-        realm: realmRequirement as import('@shared/types/constants').RealmType,
-        realmStage: enemyRealmStage,
-        race: metadata.race,
-        difficulty: enemyDifficulty,
-        name: metadata.enemy_name,
-        background: metadata.background,
-        description: metadata.description,
-        isBoss:
-          mapConfig.difficultyTier === 'boss' && Boolean(metadata.is_boss),
-      }),
-    );
-    const enemy = draft.cultivator;
+    const draft = dungeonState.secretRealm
+      ? null
+      : await dungeonEnemyGenerator.enrichNarrative(
+          dungeonEnemyGenerator.buildDraft({
+            realm:
+              realmRequirement as import('@shared/types/constants').RealmType,
+            realmStage: enemyRealmStage,
+            race: metadata.race,
+            difficulty: enemyDifficulty,
+            name: metadata.enemy_name,
+            background: metadata.background,
+            description: metadata.description,
+            isBoss:
+              mapConfig.difficultyTier === 'boss' && Boolean(metadata.is_boss),
+          }),
+        );
+    const matched =
+      dungeonState.secretRealm?.encounters[dungeonState.currentRound - 1];
+    const enemy = matched ? createSecretRealmEnemy(matched) : draft!.cultivator;
 
     // 构建 BattleSession。角色当前 HP/MP 会在执行战斗时从持久 condition 注入。
     const session: BattleSession = {
@@ -1566,6 +1644,12 @@ export class DungeonService {
       };
     }
 
+    if (
+      state.secretRealm &&
+      !state.secretRealm.defeatedRounds.includes(state.currentRound)
+    ) {
+      state.secretRealm.defeatedRounds.push(state.currentRound);
+    }
     const outcomeText = `历经 ${battleResult.outcome.turns} 个回合的苦战，你成功击败了 ${enemyName}。虽然负了些伤，但总算化险为夷。`;
     lastHistory.outcome = outcomeText;
 
@@ -1628,10 +1712,16 @@ export class DungeonService {
       throw new Error('未找到修真者数据');
     }
 
+    const runState = await this.getState(cultivatorId);
+    const encounter =
+      runState?.secretRealm?.encounters[runState.currentRound - 1];
     const execution = executePersistentWorldBattle({
       strategyId: 'persistent_world',
       player: cultivatorBundle.cultivator,
       opponent: enemyObject,
+      opponentFragment: encounter
+        ? secretRealmBattleFragment(encounter)
+        : undefined,
     });
     const { battleResult, nextCondition, didLose } = execution;
 
@@ -1961,6 +2051,11 @@ export class DungeonService {
       };
     }
 
+    if (
+      state.secretRealm &&
+      !state.secretRealm.defeatedRounds.includes(state.currentRound)
+    )
+      state.secretRealm.defeatedRounds.push(state.currentRound);
     // 胜利但回调失败，强制进入 LOOTING 状态进行自我修复
     state.status = 'LOOTING';
     if (lastHistory) {
@@ -2048,6 +2143,21 @@ export class DungeonService {
         ? options.pendingAction
         : undefined;
     let settlement = state.settlement;
+    if (state.mapNodeId === TIANLING_MAP_NODE_ID) {
+      const cleared =
+        hasClearedTianling(state.secretRealm?.defeatedRounds ?? []) &&
+        endDisposition === 'completed';
+      settlement = {
+        ending_narrative: cleared
+          ? '两名守卫与镇境灵君皆已击败，通关奖励已发放。'
+          : '本次挑战未通关，需击败全部守卫与首领方可获得通关奖励。',
+        settlement: {
+          reward_tier: cleared ? 'A' : 'D',
+          reward_blueprints: [],
+          performance_tags: [],
+        },
+      };
+    }
     if (!settlement) {
       const settlementContext = buildDungeonSettlementLlmContext({
         state,
@@ -2173,6 +2283,24 @@ export class DungeonService {
         state.playerInfo, // 传递玩家信息用于修为计算
         mapNode ? resolveDungeonMapConfig(mapNode).difficultyTier : undefined,
       );
+    if (state.mapNodeId === TIANLING_MAP_NODE_ID) {
+      realGains.splice(
+        0,
+        realGains.length,
+        ...(hasClearedTianling(state.secretRealm?.defeatedRounds ?? []) &&
+        endDisposition === 'completed'
+          ? structuredClone(
+              state.rewardSnapshot ?? [
+                {
+                  type: 'consumable' as const,
+                  value: 1,
+                  data: structuredClone(TIANLING_PILL),
+                },
+              ],
+            )
+          : []),
+      );
+    }
     state.realGains = realGains;
     if (!deferPersistence) {
       await this.saveState(state.cultivatorId, state);
@@ -2199,7 +2327,11 @@ export class DungeonService {
       if (!deferPersistence) {
         const runId = state.runId;
         const result = await getExecutor().transaction(async (tx) => {
-          const applied = await resourceEngine.applyInTransaction({
+          const applied = await (
+            state.mapNodeId === TIANLING_MAP_NODE_ID
+              ? applySecretRealmGains
+              : resourceEngine.applyInTransaction.bind(resourceEngine)
+          )({
             userId,
             cultivatorId: state.cultivatorId,
             gain: realGains as ResourceOperation[],
@@ -2303,7 +2435,11 @@ export class DungeonService {
 
         if (!committedSettlementGain) {
           const runId = state.runId;
-          const gainResult = await resourceEngine.applyInTransaction({
+          const gainResult = await (
+            state.mapNodeId === TIANLING_MAP_NODE_ID
+              ? applySecretRealmGains
+              : resourceEngine.applyInTransaction.bind(resourceEngine)
+          )({
             userId,
             cultivatorId: state.cultivatorId,
             gain: realGains as ResourceOperation[],
@@ -2354,6 +2490,39 @@ export class DungeonService {
    * 内部工具：调用 AI 并处理上下文压缩
    */
   private async callAI(state: DungeonState): Promise<DungeonRound> {
+    if (state.mapNodeId === TIANLING_MAP_NODE_ID) {
+      const encounter = state.secretRealm?.encounters[state.currentRound - 1];
+      if (!encounter) throw new Error('秘境守卫配置缺失，无法继续挑战');
+      return {
+        scene_description: `天灵秘境第 ${state.currentRound} 关：${encounter.input.name}挡住去路。击败守卫与镇境灵君后方可获得通关奖励；中途退出或战败不会获得通关奖励。`,
+        acquired_items: [],
+        interaction: {
+          options: [
+            {
+              id: 1,
+              text: `挑战${encounter.input.name}`,
+              risk_level: state.currentRound === 3 ? 'high' : 'medium',
+              costs: [
+                {
+                  type: 'battle',
+                  value: 1,
+                  metadata: {
+                    race: '灵族',
+                    realm_stage: encounter.input.realmStage,
+                    enemy_name: encounter.input.name,
+                    is_boss: state.currentRound === 3,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        status_update: {
+          is_final_round: state.currentRound === 3,
+          internal_danger_score: state.currentRound * 20,
+        },
+      };
+    }
     const mapNode = getMapNode(state.mapNodeId);
     const mapRealm =
       mapNode && 'realm_requirement' in mapNode
@@ -2496,6 +2665,39 @@ export class DungeonService {
         .set(values)
         .where(eq(dungeonRuns.id, state.runId));
     } else {
+      if (state.mapNodeId === TIANLING_MAP_NODE_ID) {
+        if (!tx) throw new Error('天灵秘境入场必须在玩家事务中执行');
+        const [setting] = await tx
+          .select()
+          .from(secretRealms)
+          .where(eq(secretRealms.id, 'tianling'))
+          .for('share');
+        if (!setting?.enabled)
+          throw new DungeonFlowError(
+            DungeonFlowErrorCode.INVALID_STATE,
+            '天灵秘境暂未开放',
+            409,
+          );
+        const compiled = await compileSecretRealmRewards(setting.rewards, tx);
+        state.rewardSnapshot = compiled.operations;
+        state.rewardConfigVersion = setting.version;
+        const [entry] = await tx
+          .insert(secretRealmRuns)
+          .values({
+            cultivatorId,
+            realmId: 'tianling',
+            entryDay: secretRealmDay(new Date()),
+            readyAt: new Date(),
+          })
+          .onConflictDoNothing()
+          .returning({ id: secretRealmRuns.id });
+        if (!entry)
+          throw new DungeonFlowError(
+            DungeonFlowErrorCode.INVALID_STATE,
+            '今日天灵秘境挑战次数已用完',
+            409,
+          );
+      }
       const inserted = await q
         .insert(dungeonRuns)
         .values(values)

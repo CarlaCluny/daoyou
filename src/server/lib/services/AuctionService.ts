@@ -446,7 +446,7 @@ export async function listItem(
 
   const persistListing = async (
     tx: DbTransaction,
-  ): Promise<AuctionInventoryChange[]> => {
+  ): Promise<{ listingId: string; inventoryChanges: AuctionInventoryChange[] }> => {
     const inventoryChanges: AuctionInventoryChange[] = [];
     // 事务内二次校验并按数量扣减
     const ownedItem = await getAuctionItemSnapshot(
@@ -633,7 +633,7 @@ export async function listItem(
     }
 
     // 创建拍卖记录
-    await auctionRepository.createListing({
+    const listing = await auctionRepository.createListing({
       sellerId: cultivatorId,
       sellerName: cultivatorName,
       itemType,
@@ -653,10 +653,10 @@ export async function listItem(
       expiresAt,
       tx,
     });
-    return inventoryChanges;
+    return { listingId: listing.id, inventoryChanges };
   };
 
-  const inventoryChanges = options.tx
+  const listed = options.tx
     ? await persistListing(options.tx)
     : await getExecutor().transaction(persistListing);
 
@@ -667,10 +667,10 @@ export async function listItem(
 
   return {
     result: {
-      listingId: itemId, // 实际上是拍卖记录ID，这里简化返回
+      listingId: listed.listingId,
       message: '物品已成功寄售',
     },
-    inventoryChanges,
+    inventoryChanges: listed.inventoryChanges,
   };
 }
 

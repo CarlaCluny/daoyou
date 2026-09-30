@@ -1,6 +1,6 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import { useEffect, useState } from 'react';
 
 interface RedeemCodeItem {
@@ -27,9 +27,8 @@ function getRewardSourceLabel(item: RedeemCodeItem) {
   const hasBrokenSummary = item.rewardSummary.some(
     (entry) => entry === '奖励快照异常' || entry === '奖励配置异常',
   );
-  const hasExpiredLegacySummary = item.rewardSummary.includes(
-    '旧版兑换码（已失效）',
-  );
+  const hasExpiredLegacySummary =
+    item.rewardSummary.includes('旧版兑换码（已失效）');
 
   if (item.rewardSource === 'broken_snapshot') {
     return '快照奖励异常';
@@ -44,7 +43,11 @@ function getRewardSourceLabel(item: RedeemCodeItem) {
   }
 
   if (SNAPSHOT_REWARD_PRESET_IDS.has(item.rewardPresetId ?? '')) {
-    if (!hasBrokenSummary && !hasExpiredLegacySummary && item.rewardSummary.length > 0) {
+    if (
+      !hasBrokenSummary &&
+      !hasExpiredLegacySummary &&
+      item.rewardSummary.length > 0
+    ) {
       return '快照奖励';
     }
     return '快照奖励异常';
@@ -143,6 +146,7 @@ export function RedeemCodesTable() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <InkSelect
+          label="状态"
           size="sm"
           value={status}
           onChange={(value) =>
@@ -159,7 +163,7 @@ export function RedeemCodesTable() {
       </div>
 
       <div className="border-ink/15 bg-bgpaper/80 overflow-x-auto border border-dashed">
-        <table className="w-full min-w-[1080px] text-sm">
+        <table className="admin-responsive-list w-full min-w-[1080px] text-sm">
           <thead className="border-ink/10 text-ink-secondary border-b text-left">
             <tr>
               <th className="px-3 py-2">兑换码</th>
@@ -188,8 +192,13 @@ export function RedeemCodesTable() {
             ) : (
               items.map((item) => (
                 <tr key={item.id} className="border-ink/8 border-b">
-                  <td className="px-3 py-2 font-mono tracking-wide">{item.code}</td>
-                  <td className="px-3 py-2">
+                  <td
+                    data-label="兑换码"
+                    className="px-3 py-2 font-mono tracking-wide"
+                  >
+                    {item.code}
+                  </td>
+                  <td data-label="奖励" className="px-3 py-2">
                     <div className="font-semibold">
                       {item.rewardSummary.join('、')}
                     </div>
@@ -197,16 +206,22 @@ export function RedeemCodesTable() {
                       {getRewardSourceLabel(item)}
                     </div>
                   </td>
-                  <td className="px-3 py-2">{item.status}</td>
-                  <td className="px-3 py-2">
+                  <td data-label="状态" className="px-3 py-2">
+                    {item.status}
+                  </td>
+                  <td data-label="名额" className="px-3 py-2">
                     {item.claimedCount}/{item.totalLimit ?? '∞'}
                   </td>
-                  <td className="px-3 py-2">{formatTime(item.startsAt)}</td>
-                  <td className="px-3 py-2">{formatTime(item.endsAt)}</td>
-                  <td className="px-3 py-2">
+                  <td data-label="生效时间" className="px-3 py-2">
+                    {formatTime(item.startsAt)}
+                  </td>
+                  <td data-label="过期时间" className="px-3 py-2">
+                    {formatTime(item.endsAt)}
+                  </td>
+                  <td data-label="创建时间" className="px-3 py-2">
                     {new Date(item.createdAt).toLocaleString()}
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="操作" className="px-3 py-2">
                     <InkButton
                       onClick={() => toggleStatus(item.id)}
                       variant="secondary"

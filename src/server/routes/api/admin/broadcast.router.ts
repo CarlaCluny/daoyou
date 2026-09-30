@@ -17,13 +17,13 @@ import {
   MailService,
   type MailAttachment,
 } from '@server/lib/services/MailService';
-import { REALM_VALUES } from '@shared/types/constants';
 import {
+  GameMailRewardSelectionsSchema,
   ItemLibraryResolveError,
-  ItemLibraryRewardSelectionsSchema,
   resolveItemLibrarySelections,
   summarizeMailAttachments,
 } from '@shared/lib/itemLibrary';
+import { REALM_VALUES } from '@shared/types/constants';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -62,7 +62,7 @@ const GameMailBroadcastSchema = z
     templateId: z.string().uuid().optional(),
     title: z.string().trim().min(1).max(200).optional(),
     content: z.string().trim().min(1).max(10000).optional(),
-    rewardSelections: ItemLibraryRewardSelectionsSchema.default([]),
+    rewardSelections: GameMailRewardSelectionsSchema.default([]),
     payload: z
       .record(z.string(), z.union([z.string(), z.number()]))
       .default({}),
@@ -95,10 +95,7 @@ router.post('/email', requireAdmin(), async (c) => {
   const parsed = EmailBroadcastSchema.safeParse(body);
 
   if (!parsed.success) {
-    return c.json(
-      { error: '参数错误', details: parsed.error.flatten() },
-      400,
-    );
+    return c.json({ error: '参数错误', details: parsed.error.flatten() }, 400);
   }
 
   const { templateId, payload, filters, dryRun } = parsed.data;
@@ -185,10 +182,7 @@ router.post('/game-mail', requireAdmin(), async (c) => {
   const parsed = GameMailBroadcastSchema.safeParse(body);
 
   if (!parsed.success) {
-    return c.json(
-      { error: '参数错误', details: parsed.error.flatten() },
-      400,
-    );
+    return c.json({ error: '参数错误', details: parsed.error.flatten() }, 400);
   }
 
   const { templateId, filters, payload, dryRun } = parsed.data;
@@ -264,8 +258,7 @@ router.post('/game-mail', requireAdmin(), async (c) => {
 
     return c.json(
       {
-        error:
-          error instanceof Error ? error.message : '道具库加载失败',
+        error: error instanceof Error ? error.message : '道具库加载失败',
       },
       500,
     );

@@ -281,6 +281,7 @@ export function describePillOperation(operation: ConditionOperation): string {
 }
 
 function buildPrimaryEffect(spec: PillSpec): string {
+  if (spec.specialEffect === 'restore_qi_to_max') return '补满个人天地灵气';
   switch (spec.family) {
     case 'healing':
     case 'mana': {

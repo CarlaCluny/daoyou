@@ -1,5 +1,9 @@
 import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db';
-import { cultivators, materials } from '@server/lib/drizzle/schema';
+import {
+  cultivators,
+  marketPurchaseReceipts,
+  materials,
+} from '@server/lib/drizzle/schema';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher';
 import { redis } from '@server/lib/redis';
@@ -144,6 +148,61 @@ function getBoughtKey(
   cycle: number,
 ) {
   return `${MARKET_BOUGHT_PREFIX}:${userId}:${nodeId}:${layer}:${cycle}`;
+}
+
+/** DB receipts are authoritative; retain/import pre-upgrade Redis markers. */
+async function readBoughtIds(
+  userId: string,
+  nodeId: string,
+  layer: MarketLayer,
+  cycle: number,
+) {
+  const scope = { userId, nodeId, layer, cycle };
+  const legacy = await redis.smembers(
+    getBoughtKey(userId, nodeId, layer, cycle),
+  );
+  if (legacy.length) {
+    await getExecutor()
+      .insert(marketPurchaseReceipts)
+      .values(
+        legacy.map((listingId) => ({ ...scope, listingId, legacy: true })),
+      )
+      .onConflictDoNothing();
+  }
+  const rows = await getExecutor()
+    .select({ listingId: marketPurchaseReceipts.listingId })
+    .from(marketPurchaseReceipts)
+    .where(
+      and(
+        eq(marketPurchaseReceipts.userId, userId),
+        eq(marketPurchaseReceipts.nodeId, nodeId),
+        eq(marketPurchaseReceipts.layer, layer),
+        eq(marketPurchaseReceipts.cycle, cycle),
+      ),
+    );
+  return new Set(rows.map((row) => row.listingId));
+}
+
+async function claimPurchaseReceipts(
+  tx: DbTransaction,
+  scope: {
+    userId: string;
+    nodeId: string;
+    layer: MarketLayer;
+    cycle: number;
+  },
+  listingIds: string[],
+) {
+  const inserted = await tx
+    .insert(marketPurchaseReceipts)
+    .values(
+      [...listingIds].sort().map((listingId) => ({ ...scope, listingId })),
+    )
+    .onConflictDoNothing()
+    .returning({ listingId: marketPurchaseReceipts.listingId });
+  if (inserted.length !== listingIds.length) {
+    throw new MarketServiceError(400, '本批此物你已购入，不可重复购买');
+  }
 }
 
 function getMysteryKey(cultivatorId: string, mysteryId: string) {
@@ -1065,8 +1124,7 @@ export async function getMarketListings(input: {
   }
 
   // 4. 读取个人购买集合
-  const boughtKey = getBoughtKey(userId, nodeId, layer, cycle);
-  const boughtIds = new Set(await redis.smembers(boughtKey));
+  const boughtIds = await readBoughtIds(userId, nodeId, layer, cycle);
 
   // 5. 合并视图：已买的标记 quantity = 0
   const listings = cachedData.listings.map((l) => ({
@@ -1123,7 +1181,9 @@ export async function prepareMarketItemPurchase(input: BuyInput) {
 
   // 检查个人是否已购买
   const boughtKey = getBoughtKey(userId, nodeId, layer, cycle);
-  const alreadyBought = Boolean(await redis.sismember(boughtKey, listingId));
+  const alreadyBought = (await readBoughtIds(userId, nodeId, layer, cycle)).has(
+    listingId,
+  );
 
   const itemPrice = getDiscountedMarketPrice(item.price, input.fates);
   const totalPrice = itemPrice * quantity;
@@ -1138,10 +1198,22 @@ export async function prepareMarketItemPurchase(input: BuyInput) {
   };
 
   return {
+    idempotency: {
+      key: JSON.stringify([nodeId, layer, cycle, [[listingId, quantity]]]),
+      fingerprint: JSON.stringify([
+        nodeId,
+        layer,
+        cycle,
+        [[listingId, quantity]],
+      ]),
+    },
     async commit(tx: DbTransaction) {
       if (alreadyBought) {
         throw new MarketServiceError(400, '本批此物你已购入，不可重复购买');
       }
+      await claimPurchaseReceipts(tx, { userId, nodeId, layer, cycle }, [
+        listingId,
+      ]);
       const [updatedCultivator] = await tx
         .update(cultivators)
         .set({
@@ -1259,7 +1331,7 @@ export async function prepareBatchMarketPurchase(input: BatchBuyInput) {
   }
 
   const boughtKey = getBoughtKey(userId, nodeId, layer, cycle);
-  const boughtIds = new Set(await redis.smembers(boughtKey));
+  const boughtIds = await readBoughtIds(userId, nodeId, layer, cycle);
 
   let totalCost = 0;
   const processItems: { item: InternalMarketListing; quantity: number }[] = [];
@@ -1297,6 +1369,20 @@ export async function prepareBatchMarketPurchase(input: BatchBuyInput) {
   };
 
   return {
+    idempotency: {
+      key: JSON.stringify([
+        nodeId,
+        layer,
+        cycle,
+        items.map((item) => [item.listingId, item.quantity]).sort(),
+      ]),
+      fingerprint: JSON.stringify([
+        nodeId,
+        layer,
+        cycle,
+        items.map((item) => [item.listingId, item.quantity]).sort(),
+      ]),
+    },
     async commit(tx: DbTransaction) {
       if (alreadyBoughtItemName) {
         throw new MarketServiceError(
@@ -1304,6 +1390,11 @@ export async function prepareBatchMarketPurchase(input: BatchBuyInput) {
           `你已购入过 ${alreadyBoughtItemName}`,
         );
       }
+      await claimPurchaseReceipts(
+        tx,
+        { userId, nodeId, layer, cycle },
+        stableListingIds,
+      );
       const [updatedCultivator] = await tx
         .update(cultivators)
         .set({

@@ -1,21 +1,20 @@
-import { getExecutor } from '@server/lib/drizzle/db';
-import { mails } from '@server/lib/drizzle/schema';
-import {
-  redisLockKeys,
-  withRedisLock,
-} from '@server/lib/redis/lock';
-import type { ResourceChangeDescriptor } from '@shared/contracts/resources';
+import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db';
+import { mails, sectMemberships } from '@server/lib/drizzle/schema';
+import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock';
+import { addSectContribution } from '@server/lib/repositories/sectOrganizationRepository';
+import { getPlayerLoadoutByCultivatorId } from '@server/lib/services/cultivator/CultivatorLoadoutReader';
 import { resourceEngine } from '@server/lib/services/resource/ResourceEngine';
-import { attachmentsToResourceOperations } from '@shared/lib/itemLibrary';
+import type { ResourceChangeDescriptor } from '@shared/contracts/resources';
 import type { ResourceOperationSettlement } from '@shared/engine/resource/types';
-import type { MailAttachment } from './MailService';
+import {
+  attachmentsToResourceOperations,
+  MAIL_SECT_CONTRIBUTION_MAX,
+} from '@shared/lib/itemLibrary';
 import { and, eq, inArray } from 'drizzle-orm';
 import { playerCommandExecutor } from './CommandExecutors';
-import { getPlayerLoadoutByCultivatorId } from '@server/lib/services/cultivator/CultivatorLoadoutReader';
-import {
-  readPlayerMailSummary,
-} from './PlayerResourceReaderService';
+import type { MailAttachment } from './MailService';
 import { sendPlayerMail } from './PlayerMailService';
+import { readPlayerMailSummary } from './PlayerResourceReaderService';
 import { readCultivatorName } from './cultivator/CultivatorFactsReader';
 import { sanitizeMaterialForClient } from './materialDetailsPrivacy';
 
@@ -33,10 +32,83 @@ export class PlayerMailCommandError extends Error {
   }
 }
 
+type MailSectBalance = {
+  sectId: string;
+  contribution: number;
+  lifetimeContribution: number;
+};
+
+async function claimMailSectContribution(
+  cultivatorId: string,
+  attachments: MailAttachment[],
+  tx: DbTransaction,
+): Promise<MailSectBalance | undefined> {
+  const contributionAttachments = attachments.filter(
+    (item) => item.type === 'sect_contribution',
+  );
+  if (contributionAttachments.length === 0) return undefined;
+
+  let amount = 0;
+  for (const attachment of contributionAttachments) {
+    if (
+      !Number.isSafeInteger(attachment.quantity) ||
+      attachment.quantity <= 0 ||
+      attachment.quantity > MAIL_SECT_CONTRIBUTION_MAX
+    ) {
+      throw new PlayerMailCommandError('邮件宗门贡献数量无效', 400);
+    }
+    amount += attachment.quantity;
+  }
+  // Both balances are PostgreSQL integer columns. Reject rather than truncate.
+  const maxBalance = 2_147_483_647;
+  if (!Number.isSafeInteger(amount) || amount > maxBalance) {
+    throw new PlayerMailCommandError(
+      '待领取宗门贡献超出余额上限，请分封领取',
+      400,
+    );
+  }
+
+  const [membership] = await tx
+    .select({
+      id: sectMemberships.id,
+      sectId: sectMemberships.sectId,
+      contribution: sectMemberships.contribution,
+      lifetimeContribution: sectMemberships.lifetimeContribution,
+    })
+    .from(sectMemberships)
+    .where(
+      and(
+        eq(sectMemberships.cultivatorId, cultivatorId),
+        eq(sectMemberships.status, 'active'),
+      ),
+    )
+    .for('update');
+  if (!membership) {
+    throw new PlayerMailCommandError(
+      '请加入宗门后再领取含宗门贡献的邮件；所有附件均已保留',
+      400,
+    );
+  }
+  if (
+    membership.contribution > maxBalance - amount ||
+    membership.lifetimeContribution > maxBalance - amount
+  ) {
+    throw new PlayerMailCommandError(
+      '宗门贡献已达可存储上限，邮件附件均已保留',
+      400,
+    );
+  }
+  return {
+    ...(await addSectContribution(membership.id, amount, tx)),
+    sectId: membership.sectId,
+  };
+}
+
 function mailClaimChanges(args: {
   eventType: string;
   unreadCount: number;
   settlement: ResourceOperationSettlement;
+  sectBalance?: MailSectBalance;
 }): ResourceChangeDescriptor[] {
   const changes: ResourceChangeDescriptor[] = [
     {
@@ -96,6 +168,30 @@ function mailClaimChanges(args: {
       payload: args.settlement.cultivationProgress,
     });
   }
+  if (args.sectBalance) {
+    changes.push({
+      resourceTopic: 'sect.membership',
+      eventType: 'sect.mail_contribution_claimed',
+      operation: 'merge',
+      payload: {
+        contribution: args.sectBalance.contribution,
+        lifetimeContribution: args.sectBalance.lifetimeContribution,
+      },
+    });
+    changes.push({
+      resourceTopic: 'sect.contribution-ranking',
+      eventType: 'sect.mail_contribution_claimed',
+      operation: 'invalidate',
+      scope: { kind: 'sect', id: args.sectBalance.sectId },
+    });
+    for (const resourceTopic of ['sect.shop', 'sect.tasks'] as const) {
+      changes.push({
+        resourceTopic,
+        eventType: 'sect.mail_contribution_claimed',
+        operation: 'invalidate',
+      });
+    }
+  }
   return changes;
 }
 
@@ -127,10 +223,7 @@ export function sendCultivatorMail(args: {
       const loadout = result.inventorySettlements.some(
         (settlement) => settlement.itemType === 'artifact',
       )
-        ? await getPlayerLoadoutByCultivatorId(
-            args.actor.cultivatorId,
-            tx,
-          )
+        ? await getPlayerLoadoutByCultivatorId(args.actor.cultivatorId, tx)
         : undefined;
       for (const settlement of result.inventorySettlements) {
         if (settlement.itemType === 'artifact') {
@@ -152,7 +245,7 @@ export function sendCultivatorMail(args: {
         } else if (settlement.itemType === 'consumable') {
           resourceChanges.push(
             settlement.remaining
-                ? {
+              ? {
                   resourceTopic: 'inventory.consumables',
                   eventType: 'inventory.mail.sent',
                   operation: 'upsert-items',
@@ -168,7 +261,7 @@ export function sendCultivatorMail(args: {
         } else {
           resourceChanges.push(
             settlement.remaining
-                ? {
+              ? {
                   resourceTopic: 'inventory.materials',
                   eventType: 'inventory.mail.sent',
                   operation: 'upsert-items',
@@ -223,10 +316,11 @@ export function claimCultivatorMail(args: {
         throw new PlayerMailCommandError('Already claimed', 400);
       }
       const attachments = (mail.attachments as MailAttachment[]) || [];
-      const gains = attachmentsToResourceOperations(attachments);
+      const gains = attachmentsToResourceOperations(
+        attachments.filter((item) => item.type !== 'sect_contribution'),
+      );
       return playerCommandExecutor.execute<
-        | { message: string }
-        | { claimedMailId: string; unreadMailCount: number }
+        { message: string } | { claimedMailId: string; unreadMailCount: number }
       >({
         coordination: { mode: 'redis', lease },
         userId: args.actor.userId,
@@ -244,6 +338,11 @@ export function claimCultivatorMail(args: {
               resourceChanges: [],
             };
           }
+          const sectBalance = await claimMailSectContribution(
+            args.actor.cultivatorId,
+            attachments,
+            tx,
+          );
           const result = await resourceEngine.applyInTransaction({
             userId: args.actor.userId,
             cultivatorId: args.actor.cultivatorId,
@@ -256,9 +355,7 @@ export function claimCultivatorMail(args: {
           const [updated] = await tx
             .update(mails)
             .set({ isClaimed: true, isRead: true })
-            .where(
-              and(eq(mails.id, args.mailId), eq(mails.isClaimed, false)),
-            )
+            .where(and(eq(mails.id, args.mailId), eq(mails.isClaimed, false)))
             .returning({ id: mails.id });
           if (!updated) throw new Error('邮件已被领取（并发冲突）');
           const mailSummary = await readPlayerMailSummary(
@@ -274,6 +371,7 @@ export function claimCultivatorMail(args: {
               eventType: 'mail.claimed',
               unreadCount: mailSummary.unreadCount,
               settlement: result.settlement!,
+              sectBalance,
             }),
           };
         },
@@ -296,10 +394,11 @@ export function claimAllCultivatorMail(args: { actor: MailActor }) {
         (mail) => ((mail.attachments as MailAttachment[]) || []).length > 0,
       );
       const mailIds = claimable.map((mail) => mail.id);
-      const gains = claimable.flatMap((mail) =>
-        attachmentsToResourceOperations(
-          (mail.attachments as MailAttachment[]) || [],
-        ),
+      const attachments = claimable.flatMap(
+        (mail) => (mail.attachments as MailAttachment[]) || [],
+      );
+      const gains = attachmentsToResourceOperations(
+        attachments.filter((item) => item.type !== 'sect_contribution'),
       );
       return playerCommandExecutor.execute<{
         claimedCount: number;
@@ -318,6 +417,11 @@ export function claimAllCultivatorMail(args: { actor: MailActor }) {
               resourceChanges: [],
             };
           }
+          const sectBalance = await claimMailSectContribution(
+            args.actor.cultivatorId,
+            attachments,
+            tx,
+          );
           const result = await resourceEngine.applyInTransaction({
             userId: args.actor.userId,
             cultivatorId: args.actor.cultivatorId,
@@ -330,9 +434,7 @@ export function claimAllCultivatorMail(args: { actor: MailActor }) {
           const updated = await tx
             .update(mails)
             .set({ isClaimed: true, isRead: true })
-            .where(
-              and(inArray(mails.id, mailIds), eq(mails.isClaimed, false)),
-            )
+            .where(and(inArray(mails.id, mailIds), eq(mails.isClaimed, false)))
             .returning({ id: mails.id });
           if (updated.length !== mailIds.length) {
             throw new Error('部分邮件已被领取（并发冲突）');
@@ -351,6 +453,7 @@ export function claimAllCultivatorMail(args: { actor: MailActor }) {
               eventType: 'mail.claimed_all',
               unreadCount: mailSummary.unreadCount,
               settlement: result.settlement!,
+              sectBalance,
             }),
           };
         },
@@ -382,10 +485,7 @@ export function markCultivatorMailRead(args: {
       if (updated.length === 0) {
         throw new PlayerMailCommandError('Mail not found', 404);
       }
-      const summary = await readPlayerMailSummary(
-        args.actor.cultivatorId,
-        tx,
-      );
+      const summary = await readPlayerMailSummary(args.actor.cultivatorId, tx);
       return {
         result: { mailId: args.mailId, unreadMailCount: summary.unreadCount },
         resourceChanges: [
@@ -418,10 +518,7 @@ export function markAllCultivatorMailRead(args: { actor: MailActor }) {
           ),
         )
         .returning({ id: mails.id });
-      const summary = await readPlayerMailSummary(
-        args.actor.cultivatorId,
-        tx,
-      );
+      const summary = await readPlayerMailSummary(args.actor.cultivatorId, tx);
       return {
         result: {
           updatedCount: updated.length,

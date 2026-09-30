@@ -129,6 +129,7 @@ export class ResourceStore {
   private unsubscribeRealtime?: () => void;
   private unsubscribeRealtimeStatus?: () => void;
   private needsRealtimeRecovery = false;
+  private readonly recoveryTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   bindAccount(accountId: string): void {
     if (this.scopes.accountId === accountId) return;
@@ -343,7 +344,8 @@ export class ResourceStore {
       if (channel.state === 'online') {
         if (this.needsRealtimeRecovery) void this.recoverChanges();
         this.needsRealtimeRecovery = false;
-      } else if (channel.state === 'offline' || channel.state === 'blocked') {
+      } else if (channel.state === 'offline' || channel.state === 'blocked' ||
+        channel.state === 'reconnecting' || channel.state === 'connecting') {
         this.needsRealtimeRecovery = true;
       }
     });
@@ -546,6 +548,17 @@ export class ResourceStore {
     return request;
   }
 
+  private scheduleScopeRecovery(scope: ResourceScope): void {
+    const key = scopeKey(scope);
+    if (this.recoveryTimers.has(key) || !this.realtimeIdentityKey) return;
+    this.recoveryTimers.set(key, setTimeout(() => {
+      this.recoveryTimers.delete(key);
+      if (!this.realtimeIdentityKey || !this.isActiveScope(scope)) return;
+      if (navigator.onLine && !document.hidden) void this.recoverScope(scope);
+      else this.scheduleScopeRecovery(scope);
+    }, 15000));
+  }
+
   private async fetchScopeChanges(
     scope: ResourceScope,
     revision: number,
@@ -557,13 +570,14 @@ export class ResourceStore {
         scopeKind: scope.kind,
         scopeId: scope.id,
       });
-      const response = await fetch(`/api/player/resources/events?${query}`);
+      const response = await fetch(`/api/player/resources/events?${query}`, { signal: AbortSignal.timeout(15000) });
       const json = (await response.json()) as
         | PlayerResourceEventsResponse
         | ApiFailure;
       if (revision !== this.scopeRevision || !this.isActiveScope(scope)) return;
       if (!response.ok || !json.success) {
         this.markScopeStale(scope);
+        if (response.status !== 401 && response.status !== 403) this.scheduleScopeRecovery(scope);
         return;
       }
       if (json.data.requiresReload) {
@@ -580,6 +594,7 @@ export class ResourceStore {
     } catch {
       if (revision === this.scopeRevision && this.isActiveScope(scope)) {
         this.markScopeStale(scope);
+        this.scheduleScopeRecovery(scope);
       }
     }
   }
@@ -622,6 +637,8 @@ export class ResourceStore {
   }
 
   private disconnectRealtime(): void {
+    for (const timer of this.recoveryTimers.values()) clearTimeout(timer);
+    this.recoveryTimers.clear();
     this.unsubscribeRealtime?.();
     this.unsubscribeRealtimeStatus?.();
     this.unsubscribeRealtime = undefined;

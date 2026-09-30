@@ -1,10 +1,11 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import type {
   AdminOnlineUsersResponse,
   AdminOnlineUsersSnapshot,
 } from '@shared/contracts/adminOnlineUsers';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AdminSection } from '../_components/AdminSection';
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -20,8 +21,7 @@ async function fetchOnlineUsersSnapshot(): Promise<AdminOnlineUsersSnapshot> {
     cache: 'no-store',
   });
   const payload = (await response.json()) as
-    | AdminOnlineUsersResponse
-    | { success?: false; error?: string };
+    AdminOnlineUsersResponse | { success?: false; error?: string };
 
   if (!response.ok || !payload.success || !('data' in payload)) {
     const errorPayload = payload as { error?: string };
@@ -31,13 +31,9 @@ async function fetchOnlineUsersSnapshot(): Promise<AdminOnlineUsersSnapshot> {
   return payload.data;
 }
 
-function SummaryCard(props: {
-  title: string;
-  value: number;
-  hint: string;
-}) {
+function SummaryCard(props: { title: string; value: number; hint: string }) {
   return (
-    <div className="border-ink/15 bg-bgpaper/85 border border-dashed p-5">
+    <div className="admin-readout">
       <p className="text-ink-secondary text-xs tracking-[0.2em]">
         {props.title}
       </p>
@@ -51,7 +47,9 @@ function SummaryCard(props: {
 
 export default function AdminOnlineUsersPage() {
   const { pushToast } = useInkUI();
-  const [snapshot, setSnapshot] = useState<AdminOnlineUsersSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<AdminOnlineUsersSnapshot | null>(
+    null,
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const loadSnapshot = useCallback(async () => {
@@ -83,7 +81,7 @@ export default function AdminOnlineUsersPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.22em]">
           ONLINE PRESENCE
@@ -94,7 +92,7 @@ export default function AdminOnlineUsersPage() {
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 space-y-5 border border-dashed p-6">
+      <AdminSection title="实时在线情况" icon="monitor">
         <div className="flex flex-wrap items-center gap-3">
           <InkButton
             type="button"
@@ -106,8 +104,8 @@ export default function AdminOnlineUsersPage() {
           </InkButton>
           <p className="text-ink-secondary text-xs">
             数据源：{snapshot?.source === 'redis' ? 'Redis' : '本实例内存'}，
-            今日：{snapshot?.today ?? '暂无'}，
-            最近刷新：{formatDateTime(snapshot?.generatedAt ?? null)}
+            今日：{snapshot?.today ?? '暂无'}， 最近刷新：
+            {formatDateTime(snapshot?.generatedAt ?? null)}
           </p>
         </div>
 
@@ -131,11 +129,12 @@ export default function AdminOnlineUsersPage() {
 
         {snapshot?.source === 'memory' ? (
           <div className="border-gold/30 bg-gold/10 text-ink-secondary border border-dashed p-4 text-sm leading-7">
-            Redis 当前不可用，页面展示的是本后端实例内存统计。多实例汇总与持久峰值会在
+            Redis
+            当前不可用，页面展示的是本后端实例内存统计。多实例汇总与持久峰值会在
             Redis 恢复后继续使用 Redis 数据。
           </div>
         ) : null}
-      </section>
+      </AdminSection>
     </div>
   );
 }

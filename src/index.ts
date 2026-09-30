@@ -1,5 +1,6 @@
 import { websocket } from 'hono/bun';
 import app from './server/app';
+import { registerRuntimeReadiness } from './server/lib/health/readiness';
 import { registerInternalCronJobs } from './server/lib/jobs/internalCronScheduler';
 import {
   registerMessageInfrastructure,
@@ -9,7 +10,14 @@ import {
   startOnlineBattleRuntime,
   stopOnlineBattleRuntime,
 } from './server/lib/services/onlineBattleRuntime';
+import {
+  getSecretRealmMatcher,
+  getSecretRealmMatcherHealth,
+  stopSecretRealmMatcher,
+} from './server/lib/services/SecretRealmMatcher';
 
+registerRuntimeReadiness('secretRealmWorker', getSecretRealmMatcherHealth);
+getSecretRealmMatcher();
 await registerMessageInfrastructure();
 await startOnlineBattleRuntime();
 registerInternalCronJobs({ enabled: import.meta.env.PROD });
@@ -19,6 +27,7 @@ async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.info('[runtime] graceful shutdown started', { signal });
+  stopSecretRealmMatcher();
   await stopOnlineBattleRuntime();
   await shutdownMessageInfrastructure();
   process.exit(0);

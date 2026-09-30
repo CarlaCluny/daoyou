@@ -1,8 +1,9 @@
 import { betterAuthSchema } from '@server/lib/auth/schema';
+import { boundedProbe } from '@server/lib/health/boundedProbe';
 import { is } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgTransaction } from 'drizzle-orm/pg-core';
-import { Pool } from 'pg';
+import { Pool, type ClientConfig, type QueryConfig } from 'pg';
 import * as schema from './schema';
 
 const connectionString = process.env.DATABASE_URL;
@@ -89,3 +90,28 @@ export async function runDbTasks<const TTasks extends readonly DbTask[]>(
   }
   return results as DbTaskResults<TTasks>;
 }
+
+/** Uses the same pool as gameplay; exhaustion therefore makes readiness fail.
+ * The wrapper keeps at most ONE queued acquire, even after HTTP timeout.
+ */
+export const getDatabaseHealthStatus = boundedProbe(async () => {
+  const acquiredAt = Date.now();
+  const client = await pool.connect();
+  let broken = false;
+  try {
+    if (Date.now() - acquiredAt >= 1_500) return 'down';
+    // pg supports query_timeout per query; @types/pg exposes it on ClientConfig.
+    const probeQuery: QueryConfig & Pick<ClientConfig, 'query_timeout'> = {
+      text: 'SELECT 1',
+      query_timeout: 1_000,
+    };
+    await client.query(probeQuery);
+    return 'up';
+  } catch {
+    broken = true;
+    return 'down';
+  } finally {
+    // Destroy timed-out connections so a query cannot keep running in the pool.
+    client.release(broken);
+  }
+});

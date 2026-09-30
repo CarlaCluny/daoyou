@@ -1,19 +1,20 @@
 import { db, type DbTransaction } from '@server/lib/drizzle/db';
 import {
+  redisLockKeys,
+  withRedisLock,
+  type RedisLeaseContext,
+} from '@server/lib/redis/lock';
+import {
   findPlayerMutationRequest,
   insertPlayerMutationRequest,
   listResourceChangesForRequest,
   lockCultivatorForStateMutation,
   readScopeVersion,
 } from '@server/lib/repositories/playerStateRepository';
-import {
-  redisLockKeys,
-  withRedisLock,
-  type RedisLeaseContext,
-} from '@server/lib/redis/lock';
 import { publishResourceEvents } from '@server/lib/services/playerStateBroadcaster';
 import type { PlayerResourceMutationMeta } from '@shared/contracts/player';
 import type { ResourceChangeDescriptor } from '@shared/contracts/resources';
+import { sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import {
   baselinesFromResourceChanges,
@@ -35,16 +36,13 @@ export type CommittedCommand<TResult> = {
 };
 
 export type PlayerCommandCoordination =
-  | { mode: 'redis'; lease: RedisLeaseContext }
-  | { mode: 'database-only' };
+  { mode: 'redis'; lease: RedisLeaseContext } | { mode: 'database-only' };
 
 export class PlayerCommandExecutor {
   async executeInitial<TResult>(input: {
     userId: string;
     source: string;
-    command(
-      tx: DbTransaction,
-    ): Promise<
+    command(tx: DbTransaction): Promise<
       FeatureCommandResult<TResult> & {
         cultivatorId: string;
       }
@@ -52,6 +50,9 @@ export class PlayerCommandExecutor {
   }): Promise<CommittedCommand<TResult>> {
     const committed = await runRetryableTransaction(() =>
       db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('daoyou.spirit_stone_source', ${input.source.slice(0, 128)}, true)`,
+        );
         const command = await input.command(tx);
         if (command.resourceChanges.length === 0) {
           throw new Error('初始玩家写操作缺少资源变更描述');
@@ -103,18 +104,16 @@ export class PlayerCommandExecutor {
     );
   }
 
-  async execute<TResult>(
-    input: {
-      userId: string;
-      cultivatorId: string;
-      source: string;
-      requestId?: string | null;
-      idempotency?: { key: string; fingerprint: string };
-      allowEmpty?: boolean;
-      command(tx: DbTransaction): Promise<FeatureCommandResult<TResult>>;
-      coordination: PlayerCommandCoordination;
-    },
-  ): Promise<CommittedCommand<TResult>> {
+  async execute<TResult>(input: {
+    userId: string;
+    cultivatorId: string;
+    source: string;
+    requestId?: string | null;
+    idempotency?: { key: string; fingerprint: string };
+    allowEmpty?: boolean;
+    command(tx: DbTransaction): Promise<FeatureCommandResult<TResult>>;
+    coordination: PlayerCommandCoordination;
+  }): Promise<CommittedCommand<TResult>> {
     const lease =
       input.coordination.mode === 'redis'
         ? input.coordination.lease
@@ -162,6 +161,9 @@ export class PlayerCommandExecutor {
             }
           }
 
+          await tx.execute(
+            sql`select set_config('daoyou.spirit_stone_source', ${input.source.slice(0, 128)}, true)`,
+          );
           const command = await input.command(tx);
           if (command.resourceChanges.length === 0 && !input.allowEmpty) {
             throw new Error('玩家写操作缺少资源变更描述');
@@ -253,6 +255,9 @@ export class SystemCommandExecutor {
   }): Promise<CommittedCommand<TResult>> {
     const committed = await runRetryableTransaction(() =>
       db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('daoyou.spirit_stone_source', ${input.source.slice(0, 128)}, true)`,
+        );
         const command = await input.command(tx);
         if (command.resourceChanges.length === 0 && !input.allowEmpty) {
           throw new Error('系统写操作缺少资源变更描述');
@@ -281,10 +286,10 @@ export class PlayerCommandIdempotencyError extends Error {
 export const playerCommandExecutor = new PlayerCommandExecutor();
 export const systemCommandExecutor = new SystemCommandExecutor();
 
-function normalizeIdempotency(value: {
+function normalizeIdempotency(value: { key: string; fingerprint: string }): {
   key: string;
   fingerprint: string;
-}): { key: string; fingerprint: string } {
+} {
   return {
     key: normalizeField(value.key),
     fingerprint: normalizeField(value.fingerprint),

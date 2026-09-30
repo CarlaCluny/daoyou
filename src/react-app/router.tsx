@@ -226,7 +226,8 @@ export const router = createBrowserRouter(
                 {
                   id: 'spirit-field',
                   presentation: 'workflow',
-                  summary: '在个人洞府药圃中播种，并以三阶段培育等待天地造化成型。',
+                  summary:
+                    '在个人洞府药圃中播种，并以三阶段培育等待天地造化成型。',
                 },
                 '洞府灵田',
               )}
@@ -1184,6 +1185,16 @@ export const router = createBrowserRouter(
 
           <Route element={<GameDungeonLayout />}>
             <Route
+              path="secret-realms/tianling"
+              lazy={lazyRoute(
+                () => import('@app/routes/game/secret-realms/tianling/route'),
+              )}
+              handle={scene(
+                { id: 'tianling', chrome: 'immersive', dock: 'hidden' },
+                '天灵秘境',
+              )}
+            />
+            <Route
               path="dungeon"
               lazy={lazyRoute(() => import('@app/routes/game/dungeon/route'))}
               handle={scene(
@@ -1202,7 +1213,7 @@ export const router = createBrowserRouter(
       <Route
         path="/admin"
         lazy={lazyRoute(() => import('@app/routes/admin/layout'))}
-        handle={title('万界司天台')}
+        handle={title('万界道友•衍极界司天台')}
       >
         <Route
           index
@@ -1256,6 +1267,25 @@ export const router = createBrowserRouter(
           handle={title('宗门宝库管理')}
         />
         <Route
+          path="power-templates"
+          lazy={lazyRoute(
+            () => import('@app/routes/admin/power-templates/route'),
+          )}
+          handle={title('战力模板')}
+        />
+        <Route
+          path="npc-actors"
+          lazy={lazyRoute(() => import('@app/routes/admin/NpcActorsPage'))}
+          handle={title('游历修士')}
+        />
+        <Route
+          path="secret-realms"
+          lazy={lazyRoute(
+            () => import('@app/routes/admin/secret-realms/route'),
+          )}
+          handle={title('秘境管理')}
+        />
+        <Route
           path="templates"
           lazy={lazyRoute(() => import('@app/routes/admin/templates/route'))}
           handle={title('模板中心')}
@@ -1295,6 +1325,13 @@ export const router = createBrowserRouter(
           path="llm-metrics"
           lazy={lazyRoute(() => import('@app/routes/admin/llm-metrics/route'))}
           handle={title('LLM 观测')}
+        />
+        <Route
+          path="spirit-stones"
+          lazy={lazyRoute(
+            () => import('@app/routes/admin/spirit-stones/route'),
+          )}
+          handle={title('灵石收支')}
         />
         <Route
           path="online-users"

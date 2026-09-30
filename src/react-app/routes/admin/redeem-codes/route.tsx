@@ -1,8 +1,9 @@
+import { AdminSection } from '../_components/AdminSection';
 import { RedeemCodesTable } from './_components/RedeemCodesTable';
 
 export default function RedeemCodesPage() {
   return (
-    <div className="space-y-5">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.2em]">
           REDEEM CODES
@@ -13,9 +14,9 @@ export default function RedeemCodesPage() {
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
+      <AdminSection title="兑换码列表" icon="gift">
         <RedeemCodesTable />
-      </section>
+      </AdminSection>
     </div>
   );
 }

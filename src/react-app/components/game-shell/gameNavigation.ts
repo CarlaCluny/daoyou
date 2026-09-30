@@ -183,6 +183,12 @@ export const gameDockGroups: GameNavGroup[] = [
         expandedDockLabel: '🪞 蜃楼幻境',
       },
       {
+        id: 'tianling',
+        sceneLabel: '天灵秘境',
+        href: '/game/secret-realms/tianling',
+        expandedDockLabel: '🌿 天灵秘境',
+      },
+      {
         id: 'craft',
         sceneLabel: '造物仙炉',
         href: '/game/craft',

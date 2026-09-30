@@ -1,7 +1,7 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import type {
   AdminBattleDuelResult,
   AdminBattleMonteCarloResult,
@@ -16,6 +16,7 @@ import {
   type RealmType,
 } from '@shared/types/constants';
 import { useState } from 'react';
+import { AdminDisclosure, AdminSection } from '../_components/AdminSection';
 
 type TabKey = 'duel' | 'monte-carlo';
 
@@ -93,7 +94,9 @@ function DuelResultView({ result }: { result: AdminBattleDuelResult }) {
         </div>
         <div>
           <p className="text-ink-secondary text-xs tracking-[0.16em]">终态</p>
-          <p className="text-ink-secondary mt-1 text-sm">{finalLine(result, 'a')}</p>
+          <p className="text-ink-secondary mt-1 text-sm">
+            {finalLine(result, 'a')}
+          </p>
           <p className="text-ink-secondary text-sm">{finalLine(result, 'b')}</p>
         </div>
       </div>
@@ -139,7 +142,9 @@ function MonteCarloResultView({
           </p>
         </div>
         <div>
-          <p className="text-ink-secondary text-xs tracking-[0.16em]">平均回合</p>
+          <p className="text-ink-secondary text-xs tracking-[0.16em]">
+            平均回合
+          </p>
           <p className="text-ink mt-1 font-semibold">
             {result.turnStats.average}
           </p>
@@ -169,7 +174,10 @@ function MonteCarloResultView({
           </thead>
           <tbody>
             {result.breakdowns.map((item) => (
-              <tr key={`${item.dimension}:${item.key}`} className="border-ink/10 border-t">
+              <tr
+                key={`${item.dimension}:${item.key}`}
+                className="border-ink/10 border-t"
+              >
                 <td className="px-3 py-2">{item.dimension}</td>
                 <td className="px-3 py-2">{item.key}</td>
                 <td className="px-3 py-2">{item.sampleCount}</td>
@@ -285,7 +293,7 @@ export default function AdminBattleSimulatorPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/80 border border-dashed p-5">
         <p className="text-ink-secondary text-xs tracking-[0.2em]">
           BATTLE BALANCE
@@ -309,148 +317,166 @@ export default function AdminBattleSimulatorPage() {
       </div>
 
       {tab === 'duel' ? (
-        <section className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <InkInput
-              label="A 方角色 ID"
-              value={playerCultivatorId}
-              onChange={setPlayerCultivatorId}
-              placeholder="active cultivator uuid"
-            />
-            <InkInput
-              label="B 方角色 ID"
-              value={opponentCultivatorId}
-              onChange={setOpponentCultivatorId}
-              placeholder="active cultivator uuid"
-            />
-          </div>
-          <InkButton
-            variant="primary"
-            disabled={submitting}
-            onClick={runDuel}
-          >
-            运行对战
-          </InkButton>
-          {duelResult && <DuelResultView result={duelResult} />}
-        </section>
+        <>
+          <AdminSection title="对战双方" icon="game">
+            <div className="grid gap-4 md:grid-cols-2">
+              <InkInput
+                label="A 方角色 ID"
+                value={playerCultivatorId}
+                onChange={setPlayerCultivatorId}
+                placeholder="active cultivator uuid"
+              />
+              <InkInput
+                label="B 方角色 ID"
+                value={opponentCultivatorId}
+                onChange={setOpponentCultivatorId}
+                placeholder="active cultivator uuid"
+              />
+            </div>
+            <InkButton
+              variant="primary"
+              disabled={submitting}
+              onClick={runDuel}
+            >
+              运行对战
+            </InkButton>
+          </AdminSection>
+          {duelResult && (
+            <AdminSection title="对战结果" icon="monitor">
+              <DuelResultView result={duelResult} />
+            </AdminSection>
+          )}
+        </>
       ) : (
-        <section className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-3">
-            <InkSelect
-              label="场景"
-              value={scenario}
-              onChange={(value) => setScenario(value as AdminBattleScenario)}
-            >
-              {scenarioOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </InkSelect>
-            <InkInput
-              label="固定 A 方角色 ID"
-              value={anchorCultivatorId}
-              onChange={setAnchorCultivatorId}
-              placeholder="固定角色场景必填"
-            />
-            <InkInput
-              label="样本数"
-              type="number"
-              value={sampleCount}
-              onChange={setSampleCount}
-            />
-            <InkInput
-              label="样例日志数"
-              type="number"
-              value={sampleLogLimit}
-              onChange={setSampleLogLimit}
-            />
-            <InkInput
-              label="模板最低难度"
-              type="number"
-              value={difficultyMin}
-              onChange={setDifficultyMin}
-            />
-            <InkInput
-              label="模板最高难度"
-              type="number"
-              value={difficultyMax}
-              onChange={setDifficultyMax}
-            />
-          </div>
+        <>
+          <AdminSection title="模拟参数" icon="game">
+            <div className="grid gap-4 md:grid-cols-3">
+              <InkSelect
+                label="场景"
+                value={scenario}
+                onChange={(value) => setScenario(value as AdminBattleScenario)}
+              >
+                {scenarioOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </InkSelect>
+              <InkInput
+                label="固定 A 方角色 ID"
+                value={anchorCultivatorId}
+                onChange={setAnchorCultivatorId}
+                placeholder="固定角色场景必填"
+              />
+              <InkInput
+                label="样本数"
+                type="number"
+                value={sampleCount}
+                onChange={setSampleCount}
+              />
+              <InkInput
+                label="样例日志数"
+                type="number"
+                value={sampleLogLimit}
+                onChange={setSampleLogLimit}
+              />
+              <InkInput
+                label="模板最低难度"
+                type="number"
+                value={difficultyMin}
+                onChange={setDifficultyMin}
+              />
+              <InkInput
+                label="模板最高难度"
+                type="number"
+                value={difficultyMax}
+                onChange={setDifficultyMax}
+              />
+            </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            <InkSelect
-              label="模板境界"
-              value={templateRealm}
-              onChange={setTemplateRealm}
+            <AdminDisclosure
+              title="样本筛选"
+              description="按境界、阶段和种族缩小样本范围。"
             >
-              <option value="">全部</option>
-              {REALM_VALUES.map((realm) => (
-                <option key={realm} value={realm}>
-                  {realm}
-                </option>
-              ))}
-            </InkSelect>
-            <InkSelect
-              label="模板阶段"
-              value={templateStage}
-              onChange={setTemplateStage}
-            >
-              <option value="">全部</option>
-              {REALM_STAGE_VALUES.map((stage) => (
-                <option key={stage} value={stage}>
-                  {stage}
-                </option>
-              ))}
-            </InkSelect>
-            <InkSelect
-              label="模板种族"
-              value={templateRace}
-              onChange={setTemplateRace}
-            >
-              <option value="">全部</option>
-              {ENEMY_RACE_VALUES.map((race) => (
-                <option key={race} value={race}>
-                  {race}
-                </option>
-              ))}
-            </InkSelect>
-            <InkSelect
-              label="线上样本境界"
-              value={liveRealm}
-              onChange={setLiveRealm}
-            >
-              <option value="">全部</option>
-              {REALM_VALUES.map((realm) => (
-                <option key={realm} value={realm}>
-                  {realm}
-                </option>
-              ))}
-            </InkSelect>
-            <InkSelect
-              label="线上样本阶段"
-              value={liveStage}
-              onChange={setLiveStage}
-            >
-              <option value="">全部</option>
-              {REALM_STAGE_VALUES.map((stage) => (
-                <option key={stage} value={stage}>
-                  {stage}
-                </option>
-              ))}
-            </InkSelect>
-          </div>
-
-          <InkButton
-            variant="primary"
-            disabled={submitting}
-            onClick={runMonteCarlo}
-          >
-            运行 Monte Carlo
-          </InkButton>
-          {monteCarloResult && <MonteCarloResultView result={monteCarloResult} />}
-        </section>
+              <div className="admin-form-grid">
+                <InkSelect
+                  label="模板境界"
+                  value={templateRealm}
+                  onChange={setTemplateRealm}
+                >
+                  <option value="">全部</option>
+                  {REALM_VALUES.map((realm) => (
+                    <option key={realm} value={realm}>
+                      {realm}
+                    </option>
+                  ))}
+                </InkSelect>
+                <InkSelect
+                  label="模板阶段"
+                  value={templateStage}
+                  onChange={setTemplateStage}
+                >
+                  <option value="">全部</option>
+                  {REALM_STAGE_VALUES.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage}
+                    </option>
+                  ))}
+                </InkSelect>
+                <InkSelect
+                  label="模板种族"
+                  value={templateRace}
+                  onChange={setTemplateRace}
+                >
+                  <option value="">全部</option>
+                  {ENEMY_RACE_VALUES.map((race) => (
+                    <option key={race} value={race}>
+                      {race}
+                    </option>
+                  ))}
+                </InkSelect>
+                <InkSelect
+                  label="线上样本境界"
+                  value={liveRealm}
+                  onChange={setLiveRealm}
+                >
+                  <option value="">全部</option>
+                  {REALM_VALUES.map((realm) => (
+                    <option key={realm} value={realm}>
+                      {realm}
+                    </option>
+                  ))}
+                </InkSelect>
+                <InkSelect
+                  label="线上样本阶段"
+                  value={liveStage}
+                  onChange={setLiveStage}
+                >
+                  <option value="">全部</option>
+                  {REALM_STAGE_VALUES.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage}
+                    </option>
+                  ))}
+                </InkSelect>
+              </div>
+            </AdminDisclosure>
+            <div className="admin-form-actions">
+              <InkButton
+                variant="primary"
+                disabled={submitting}
+                onClick={runMonteCarlo}
+              >
+                运行 Monte Carlo
+              </InkButton>
+            </div>
+          </AdminSection>
+          {monteCarloResult && (
+            <AdminSection title="模拟结果" icon="monitor">
+              <MonteCarloResultView result={monteCarloResult} />
+            </AdminSection>
+          )}
+        </>
       )}
     </div>
   );

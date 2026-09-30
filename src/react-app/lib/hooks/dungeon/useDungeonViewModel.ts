@@ -1,5 +1,6 @@
+import { useQiActionConfirm } from '@app/components/feature/cultivator/useQiActionConfirm';
 import { BattleCallbackData } from '@app/routes/game/dungeon/components/DungeonBattle';
-import { DungeonAbandonBattleResult } from './useEnemyProbe';
+import { QI_ACTION_COSTS } from '@shared/config/qiSystem';
 import type { ResourceOperation } from '@shared/engine/resource/types';
 import type {
   DungeonOption,
@@ -8,11 +9,10 @@ import type {
   DungeonSettlement,
   DungeonState,
 } from '@shared/lib/dungeon/types';
-import { useQiActionConfirm } from '@app/components/feature/cultivator/useQiActionConfirm';
-import { QI_ACTION_COSTS } from '@shared/config/qiSystem';
 import { useMemo, useState } from 'react';
 import { useDungeonActions } from './useDungeonActions';
 import { useDungeonState } from './useDungeonState';
+import { DungeonAbandonBattleResult } from './useEnemyProbe';
 
 /**
  * 副本视图状态类型
@@ -98,10 +98,18 @@ export function useDungeonViewModel(
     state,
     setState,
     loading: stateLoading,
+    error: stateError,
     refresh,
   } = useDungeonState(hasCultivator);
-  const { startDungeon, performAction, quitDungeon, continueLooting, escapeLooting, recoverDungeon, processing } =
-    useDungeonActions();
+  const {
+    startDungeon,
+    performAction,
+    quitDungeon,
+    continueLooting,
+    escapeLooting,
+    recoverDungeon,
+    processing,
+  } = useDungeonActions();
 
   const { openQiActionConfirm } = useQiActionConfirm();
 
@@ -225,22 +233,30 @@ export function useDungeonViewModel(
    */
   const handlePerformAction = async (option: DungeonOption) => {
     const data = await performAction(option);
-    await applyMutationResult(data as Parameters<typeof resolveDungeonMutationResult>[0]);
+    await applyMutationResult(
+      data as Parameters<typeof resolveDungeonMutationResult>[0],
+    );
   };
 
   const handleContinueLooting = async () => {
     const data = await continueLooting();
-    await applyMutationResult(data as Parameters<typeof resolveDungeonMutationResult>[0]);
+    await applyMutationResult(
+      data as Parameters<typeof resolveDungeonMutationResult>[0],
+    );
   };
 
   const handleEscapeLooting = async () => {
     const data = await escapeLooting();
-    await applyMutationResult(data as Parameters<typeof resolveDungeonMutationResult>[0]);
+    await applyMutationResult(
+      data as Parameters<typeof resolveDungeonMutationResult>[0],
+    );
   };
 
   const handleRecoverDungeon = async (action: DungeonRecoverAction) => {
     const data = await recoverDungeon(action);
-    await applyMutationResult(data as Parameters<typeof resolveDungeonMutationResult>[0]);
+    await applyMutationResult(
+      data as Parameters<typeof resolveDungeonMutationResult>[0],
+    );
   };
 
   const applyMutationResult = async (
@@ -267,7 +283,6 @@ export function useDungeonViewModel(
     } else if (resolution.type === 'clear') {
       setState(null);
     }
-
   };
 
   /**
@@ -335,6 +350,12 @@ export function useDungeonViewModel(
 
   return {
     viewState,
+    state,
+    stateError,
+    refreshState: refresh,
+    dismissSettlement: () => {
+      if (state?.isFinished) setState(null);
+    },
     processing,
     actions: {
       startDungeon: handleStartDungeon,

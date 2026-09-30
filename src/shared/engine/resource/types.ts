@@ -24,6 +24,8 @@ import type {
  * - battle: 遭遇战斗
  */
 export type ResourceType =
+  | 'qi'
+  | 'attribute'
   | 'spirit_stones'
   | 'reputation'
   | 'lifespan'
@@ -70,6 +72,9 @@ export interface ResourceOperationResult {
 export interface ResourceOperationSettlement {
   activeCultivatorDepleted?: boolean;
   spiritStones?: number;
+  qi?: number;
+  qiLastRefreshedAt?: string | null;
+  attributes?: import('@shared/types/cultivator').Cultivator['attributes'];
   reputation?: number;
   lifespan?: number;
   cultivationProgress?: CultivationProgress;

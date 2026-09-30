@@ -162,6 +162,7 @@ export function buildConsumableStackKey(
           ...(spec.alchemyMeta.version === 4
             ? { protocol: 'pill:v4' as const }
             : {}),
+          ...(spec.specialEffect ? { specialEffect: spec.specialEffect } : {}),
           family: spec.family,
           operations: spec.operations,
           consumeRules: spec.consumeRules,

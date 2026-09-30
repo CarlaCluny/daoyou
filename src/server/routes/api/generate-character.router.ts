@@ -123,7 +123,7 @@ router.post('/', requireUser(), async (c) => {
   }
 
   const { cultivator } = await generateCultivatorFromAI(userInput);
-  const tempCultivatorId = await saveTempCharacter(cultivator);
+  const tempCultivatorId = await saveTempCharacter(cultivator, user.id);
 
   return c.json<GenerateCharacterResponse>({
     success: true,

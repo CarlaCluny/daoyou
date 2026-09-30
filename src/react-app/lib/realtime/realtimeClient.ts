@@ -65,6 +65,8 @@ export class RealtimeClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private channelRestartTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempts = 0;
+  private watchdogTimer: ReturnType<typeof setInterval> | null = null;
+  private lastActivityAt = 0;
   private identityKey: string | null = null;
   private enabledChannels = new Set<RealtimeChannel>();
   private intentionallyClosedSockets = new WeakSet<WebSocket>();
@@ -99,6 +101,13 @@ export class RealtimeClient {
           nextReconnectAt: null,
         });
       };
+      const resume = () => {
+        if (document.visibilityState === 'visible' && this.status.connection !== 'blocked') {
+          this.checkConnection();
+        }
+      };
+      document.addEventListener('visibilitychange', resume);
+      window.addEventListener('pageshow', resume);
       window.addEventListener('online', this.onlineListener);
       window.addEventListener('offline', this.offlineListener);
     }
@@ -185,8 +194,12 @@ export class RealtimeClient {
     const channels = Array.from(this.enabledChannels).sort();
     const socket = new WebSocket(resolveRealtimeUrl(channels));
     this.socket = socket;
+    this.lastActivityAt = Date.now();
+    this.watchdogTimer = setInterval(() => this.checkConnection(), 5_000);
 
     socket.onopen = () => {
+      if (this.socket !== socket) return;
+      this.lastActivityAt = Date.now();
       this.reconnectAttempts = 0;
       this.updateStatus('online', {
         lastConnectedAt: Date.now(),
@@ -195,9 +208,12 @@ export class RealtimeClient {
       });
     };
     socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      this.lastActivityAt = Date.now();
       this.handleMessage(event.data);
     };
     socket.onerror = () => {
+      if (this.socket !== socket) return;
       this.updateStatus(this.status.connection, { lastError: '实时连接异常' });
     };
     socket.onclose = (event) => {
@@ -205,9 +221,9 @@ export class RealtimeClient {
         return;
       }
 
-      if (this.socket === socket) {
-        this.socket = null;
-      }
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.clearWatchdog();
       this.clearChannelRestartTimer();
 
       if (!this.shouldConnect()) {
@@ -215,7 +231,7 @@ export class RealtimeClient {
         return;
       }
 
-      if (event?.code === 1008 || event?.code === 1011) {
+      if (event?.code === 1008) {
         this.updateStatus('blocked', {
           lastDisconnectedAt: Date.now(),
           lastError: '实时连接受限',
@@ -311,11 +327,35 @@ export class RealtimeClient {
   }
 
   private closeSocket() {
+    this.clearWatchdog();
     const socket = this.socket;
     this.socket = null;
     if (socket && socket.readyState !== 3) {
       this.intentionallyClosedSockets.add(socket);
       socket.close();
+    }
+  }
+
+  private clearWatchdog() {
+    if (this.watchdogTimer) clearInterval(this.watchdogTimer);
+    this.watchdogTimer = null;
+  }
+
+  private checkConnection() {
+    if (!this.shouldConnect() || this.status.connection === 'blocked') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const elapsed = Date.now() - this.lastActivityAt;
+    const stale = this.socket && (
+      (this.socket.readyState === WebSocket.CONNECTING && elapsed > 15_000) ||
+      (this.socket.readyState === WebSocket.OPEN && elapsed > 65_000)
+    );
+    if (stale) {
+      this.closeSocket();
+      this.clearConnectTimer();
+      this.clearReconnectTimer();
+      this.scheduleReconnect();
+    } else if (!this.socket && !this.reconnectTimer && !this.connectTimer) {
+      this.scheduleConnect(0);
     }
   }
 

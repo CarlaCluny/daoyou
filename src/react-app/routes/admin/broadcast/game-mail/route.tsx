@@ -2,20 +2,20 @@ import { GameMailBroadcastForm } from './GameMailBroadcastForm';
 
 export default function AdminGameMailBroadcastPage() {
   return (
-    <div className="space-y-5">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.2em]">
           IN-GAME MAIL
         </p>
-        <h2 className="font-heading text-ink mt-2 text-4xl">游戏邮件群发</h2>
+        <h2 className="font-heading text-ink mt-2 text-4xl">游戏邮件</h2>
         <p className="text-ink-secondary mt-2 text-sm">
-          向活跃角色同步群发公告或奖励，支持模板、创建时间和境界筛选。
+          按玩家名称单独发送公告或奖励，也可按创建时间和境界筛选群发。
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
+      <div className="admin-form-host">
         <GameMailBroadcastForm />
-      </section>
+      </div>
     </div>
   );
 }

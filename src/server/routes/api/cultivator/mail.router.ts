@@ -1,4 +1,8 @@
-import { getExecutor, type DbExecutor, type DbTransaction } from '@server/lib/drizzle/db';
+import {
+  getExecutor,
+  type DbExecutor,
+  type DbTransaction,
+} from '@server/lib/drizzle/db';
 import { mails } from '@server/lib/drizzle/schema';
 import {
   redisLockErrorResponse,
@@ -6,6 +10,7 @@ import {
 } from '@server/lib/hono/middleware';
 import { jsonWithStatus } from '@server/lib/hono/response';
 import type { AppEnv } from '@server/lib/hono/types';
+import type { MailAttachment } from '@server/lib/services/MailService';
 import {
   claimAllCultivatorMail,
   claimCultivatorMail,
@@ -15,7 +20,6 @@ import {
   sendCultivatorMail,
 } from '@server/lib/services/PlayerMailApplicationService';
 import { PlayerMailServiceError } from '@server/lib/services/PlayerMailService';
-import type { MailAttachment } from '@server/lib/services/MailService';
 import { toPlayerStateMutationResponse } from '@server/lib/services/ResourceMutationResponse';
 import { sanitizeMaterialForClient } from '@server/lib/services/materialDetailsPrivacy';
 import { MAX_PLAYER_ITEM_QUANTITY } from '@shared/config/itemQuantity';
@@ -161,6 +165,9 @@ mailRouter.post('/claim-all', requireActiveCultivatorRef(), async (c) => {
   } catch (error) {
     const lockErrorResponse = redisLockErrorResponse(error);
     if (lockErrorResponse) return lockErrorResponse;
+    if (error instanceof PlayerMailCommandError) {
+      return c.json({ error: error.message }, error.status);
+    }
     throw error;
   }
 });

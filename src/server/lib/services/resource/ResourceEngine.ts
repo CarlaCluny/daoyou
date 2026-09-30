@@ -35,6 +35,8 @@ function assertOperations(
   kind: 'cost' | 'gain',
 ): string | null {
   for (const operation of operations) {
+    if (operation.type === 'qi' || operation.type === 'attribute')
+      return '该奖励必须通过秘境结算流程发放';
     if (!Number.isFinite(operation.value)) {
       return `非法的资源数值: ${operation.type}=${operation.value}（必须为有限数）`;
     }

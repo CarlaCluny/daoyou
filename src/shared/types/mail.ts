@@ -6,6 +6,7 @@ export type MailAttachmentType =
   | 'artifact'
   | 'spirit_stones'
   | 'reputation'
+  | 'sect_contribution'
   | 'cultivation_exp'
   | 'comprehension_insight';
 

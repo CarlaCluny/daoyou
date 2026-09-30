@@ -1,7 +1,7 @@
-# 万界道友
+# 万界道友•衍极界
 
 <p align="center">
-  <img src="public/assets/daoyou_logo.webp" alt="万界道友 Logo" width="200" />
+  <img src="public/assets/daoyou_logo.webp" alt="万界道友•衍极界 Logo" width="200" />
 </p>
 
 <p align="center">
@@ -12,7 +12,15 @@
 
 ---
 
-## 项目愿景
+## 本服说明
+
+万界道友•衍极界是基于 [ChurchTao/Daoyou](https://github.com/ChurchTao/Daoyou) 独立维护的社区部署，入口为 https://daoyou.yanji.sbs 。页面、安装名称及系统邮件统一使用“万界道友•衍极界”。
+
+### 开源致谢
+
+上游项目为《万界道友》，作者为 ChurchTao 及项目贡献者。原项目署名和 [GPL-3.0 许可证](LICENSE) 保留。下方原项目介绍、名录、交流群、赞助和历史截图均为上游资料，其中“官方”指上游维护者，不代表万界道友•衍极界。
+
+## 上游项目愿景
 
 **《万界道友》** 旨在打造一套"修仙宇宙的开源骨架"。它不仅是一个可以直接游玩的文字修仙游戏，更是一套高度结构化、AIGC 友好的底层架构。我们希望通过**高自由度的输入 + AIGC 反馈**，结合**严格的数值与战斗模型**，让创作者能够在此基础上快速搭建属于自己的修仙世界。
 

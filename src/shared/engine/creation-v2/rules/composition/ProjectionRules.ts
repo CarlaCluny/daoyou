@@ -1,3 +1,8 @@
+import {
+  getArtifactRealmGrowthFactor,
+  isArtifactMainPanelFixedModifier,
+} from '@shared/engine/shared/artifactRealmScaling';
+import { GameplayTags } from '@shared/engine/shared/tag-domain';
 import { AffixEffectTranslator } from '../../affixes/AffixEffectTranslator';
 import { AffixRegistry } from '../../affixes/AffixRegistry';
 import type { AffixListenerSpec } from '../../affixes/types';
@@ -8,15 +13,13 @@ import {
 import { CREATION_LISTENER_PRIORITIES } from '../../config/CreationBalance';
 import type {
   AttributeModifierConfig,
+  AttributeType,
   EffectConfig,
   ListenerConfig,
+  ModifierType,
 } from '../../contracts/battle';
-import { GameplayTags } from '@shared/engine/shared/tag-domain';
-import {
-  getArtifactRealmGrowthFactor,
-  isArtifactMainPanelFixedModifier,
-} from '@shared/engine/shared/artifactRealmScaling';
-import type { AttributeType, ModifierType } from '../../contracts/battle';
+import { CreationError } from '../../errors';
+import { createSeededRandom } from '../../random';
 import { RolledAffix } from '../../types';
 import {
   CompositionDecision,
@@ -27,7 +30,6 @@ import { CompositionFacts } from '../contracts/CompositionFacts';
 import { Rule } from '../core/Rule';
 import { RuleContext } from '../core/RuleContext';
 import { assembleAbilityTags } from './AbilityTagAssembler';
-import { CreationError } from '../../errors';
 import { resolveSkillResourceAndCooldown } from './SkillPacingRules';
 
 /**
@@ -53,14 +55,14 @@ export class ProjectionRules implements Rule<
     private readonly translator: AffixEffectTranslator,
   ) {}
 
-  apply({ facts, decision }: RuleContext<CompositionFacts, CompositionDecision>): void {
+  apply({
+    facts,
+    decision,
+  }: RuleContext<CompositionFacts, CompositionDecision>): void {
     const { productType } = facts;
 
     if (productType === 'skill') {
-      decision.projectionPolicy = this.buildSkillPolicy(
-        facts,
-        decision,
-      );
+      decision.projectionPolicy = this.buildSkillPolicy(facts, decision);
     } else {
       decision.projectionPolicy = this.buildPassivePolicy(facts);
     }
@@ -119,7 +121,7 @@ export class ProjectionRules implements Rule<
         'Composition',
         'NO_CORE_AFFIX',
         `无法投影技能：找不到核心词缀定义 (coreAffixId=${coreAffix?.id ?? 'none'})`,
-        { affixes }
+        { affixes },
       );
     }
 
@@ -189,6 +191,10 @@ export class ProjectionRules implements Rule<
       anchorRealm,
       anchorRealmStage,
     } = facts;
+    const rng =
+      facts.projectionSeed !== undefined
+        ? createSeededRandom(facts.projectionSeed)
+        : Math.random;
     const qualityOrder = projectionQualityProfile.qualityOrder;
     const projectionQuality = projectionQualityProfile.quality;
     const anchorFactor = this.getAnchorGrowthFactor(
@@ -242,7 +248,7 @@ export class ProjectionRules implements Rule<
       } else if (def.effectTemplate.type === 'random_attribute_modifier') {
         const { pool, pickCount } = def.effectTemplate.params;
         // 造物时随机抽取，结果固化在此次投影中
-        const picked = pickRandom(pool, pickCount).sort(
+        const picked = pickRandom(pool, pickCount, rng).sort(
           (left, right) => pool.indexOf(left) - pool.indexOf(right),
         );
         rolled.modifierSelections = picked.map((entry) => ({
@@ -349,11 +355,15 @@ export class ProjectionRules implements Rule<
  * 从数组中随机不重复地抽取 count 个元素（Fisher-Yates partial shuffle）。
  * 若 count >= arr.length，返回原数组的完整副本（随机顺序）。
  */
-function pickRandom<T>(arr: readonly T[], count: number): T[] {
+function pickRandom<T>(
+  arr: readonly T[],
+  count: number,
+  rng: () => number,
+): T[] {
   const copy = arr.slice();
   const n = Math.min(count, copy.length);
   for (let i = 0; i < n; i++) {
-    const j = i + Math.floor(Math.random() * (copy.length - i));
+    const j = i + Math.floor(rng() * (copy.length - i));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy.slice(0, n);

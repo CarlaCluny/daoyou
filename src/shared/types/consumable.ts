@@ -306,6 +306,7 @@ export type ConditionOperation =
 
 export interface PillSpec {
   kind: 'pill';
+  specialEffect?: 'restore_qi_to_max';
   family: PillFamily;
   operations: ConditionOperation[];
   consumeRules: PillConsumeRules;

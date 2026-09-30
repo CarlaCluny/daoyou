@@ -1,6 +1,6 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import { TemplateStatus } from '@shared/types/admin-broadcast';
 import { useEffect, useState } from 'react';
 
@@ -95,6 +95,7 @@ export function TemplatesTable() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <InkSelect
+          label="频道"
           size="sm"
           value={channel}
           onChange={(value) =>
@@ -106,6 +107,7 @@ export function TemplatesTable() {
           <option value="game_mail">game_mail</option>
         </InkSelect>
         <InkSelect
+          label="状态"
           size="sm"
           value={status}
           onChange={(value) =>
@@ -122,7 +124,7 @@ export function TemplatesTable() {
       </div>
 
       <div className="border-ink/15 bg-bgpaper/80 overflow-x-auto border border-dashed">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="admin-responsive-list w-full min-w-[720px] text-sm">
           <thead className="border-ink/10 text-ink-secondary border-b text-left">
             <tr>
               <th className="px-3 py-2">名称</th>
@@ -149,16 +151,25 @@ export function TemplatesTable() {
             ) : (
               items.map((item) => (
                 <tr key={item.id} className="border-ink/8 border-b">
-                  <td className="text-ink px-3 py-2">{item.name}</td>
-                  <td className="px-3 py-2">{item.channel}</td>
-                  <td className="px-3 py-2">{item.status}</td>
-                  <td className="max-w-[260px] truncate px-3 py-2">
+                  <td data-label="名称" className="text-ink px-3 py-2">
+                    {item.name}
+                  </td>
+                  <td data-label="频道" className="px-3 py-2">
+                    {item.channel}
+                  </td>
+                  <td data-label="状态" className="px-3 py-2">
+                    {item.status}
+                  </td>
+                  <td
+                    data-label="主题模板"
+                    className="max-w-[260px] truncate px-3 py-2"
+                  >
                     {item.subjectTemplate ?? '-'}
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="更新时间" className="px-3 py-2">
                     {new Date(item.updatedAt).toLocaleString()}
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="操作" className="px-3 py-2">
                     <div className="flex gap-2">
                       <InkButton
                         href={`/admin/templates/${item.id}`}

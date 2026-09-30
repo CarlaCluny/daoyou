@@ -1,7 +1,8 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminSection } from '../_components/AdminSection';
 
 type LoadState = {
   announcement: string;
@@ -75,7 +76,7 @@ export default function AuthAnnouncementAdminPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.22em]">
           ANNOUNCEMENT
@@ -87,7 +88,7 @@ export default function AuthAnnouncementAdminPage() {
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 space-y-4 border border-dashed p-6">
+      <AdminSection title="编辑公告" icon="message">
         <InkInput
           label="公告内容"
           value={announcement}
@@ -99,7 +100,7 @@ export default function AuthAnnouncementAdminPage() {
           disabled={loading || saving}
         />
 
-        <div className="flex flex-wrap gap-3">
+        <div className="admin-form-actions">
           <InkButton
             type="button"
             variant="primary"
@@ -117,10 +118,14 @@ export default function AuthAnnouncementAdminPage() {
             重新加载
           </InkButton>
         </div>
-
-        <div className="border-ink/20 bg-paper p-4">
+      </AdminSection>
+      <AdminSection
+        title="展示预览"
+        description="显示当前输入的内容，保存后才会对玩家生效。"
+      >
+        <div className="admin-readout">
           <p className="text-ink-secondary text-xs tracking-[0.16em]">
-            当前生效公告
+            公告横幅
           </p>
           {announcement.trim() ? (
             <p className="text-ink mt-2 text-sm leading-7">
@@ -132,7 +137,7 @@ export default function AuthAnnouncementAdminPage() {
             </p>
           )}
         </div>
-      </section>
+      </AdminSection>
     </div>
   );
 }

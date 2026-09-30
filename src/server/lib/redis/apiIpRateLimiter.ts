@@ -150,13 +150,7 @@ export async function checkApiIpRateLimit(
   const resetMs = nowMs + windowMs;
 
   if (!process.env.REDIS_URL) {
-    return buildFallbackResult({
-      allowed: true,
-      limit: maxRequests,
-      remaining: maxRequests,
-      resetMs,
-      nowMs,
-    });
+    throw new Error('Redis rate limiter is not configured');
   }
 
   const rawResult = (await redis.eval(

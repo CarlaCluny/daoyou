@@ -23,7 +23,7 @@ import type {
 } from '@shared/contracts/retreat';
 import type { TaskInstance } from '@shared/types/task';
 import { getRetreatQiCost } from '@shared/config/qiSystem';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   type ReincarnateContextData,
@@ -146,7 +146,9 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
     tasks,
     loading: tasksLoading,
     error: taskError,
+    reload: reloadTasks,
   } = useTaskList(cultivator?.id);
+  const actionInFlight = useRef(false);
   const [retreatYears, setRetreatYears] = useState('10');
   const [retreatResult, setRetreatResult] = useState<RetreatResultData | null>(
     null,
@@ -262,6 +264,13 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
       action: RetreatAction;
       years?: number;
     }): Promise<RetreatRequestOutcome> => {
+      if (actionInFlight.current) throw new Error('上一回修行尚在结算，请稍候。');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('当前网络已断开，恢复连接后再尝试。');
+      }
+      actionInFlight.current = true;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 240_000);
       const cultivatorSnapshot = cultivator
         ? {
             name: cultivator.name,
@@ -279,6 +288,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
       try {
         const response = await fetch('/api/cultivator/retreat', {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
@@ -320,12 +330,21 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
         });
 
         return { ok: true };
+      } catch (error) {
+        if (error instanceof Error && (error.name === 'AbortError' || error instanceof TypeError)) {
+          error.message = '连接中断，结果暂未确认。请待角色数据刷新后，核对境界与修为再操作。';
+        }
+        throw error;
       } finally {
+        clearTimeout(timeout);
+        await Promise.allSettled([profile.reload(), condition.reload(), progress.reload(),
+          playerSession.reload(), reloadTasks()]);
+        actionInFlight.current = false;
         setRetreatResultStreaming(false);
         setRetreatLoading(false);
       }
     },
-    [consumeChanges, cultivator, pushToast],
+    [consumeChanges, cultivator, pushToast, profile, condition, progress, playerSession, reloadTasks],
   );
 
   const handleRetreat = useCallback(async () => {

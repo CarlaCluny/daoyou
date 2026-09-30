@@ -1,88 +1,60 @@
 import { DungeonState } from '@shared/lib/dungeon/types';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * 副本状态管理Hook
- * 负责获取和管理副本状态
- */
+/** Load the active run before allowing a new entrance; never turn a failed read into an empty run. */
 export function useDungeonState(hasCultivator: boolean) {
   const [state, setState] = useState<DungeonState | null>(null);
   const [loading, setLoading] = useState(hasCultivator);
   const [error, setError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
 
-  const fetchState = async () => {
+  const refresh = useCallback(async () => {
+    request.current?.abort();
     if (!hasCultivator) {
       setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetch('/api/dungeon/state');
-      const data = await res.json();
-
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      setState(data.state);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '获取副本状态失败');
       setState(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 自动加载状态
-  useEffect(() => {
-    if (!hasCultivator) {
+      setError(null);
       return;
     }
-
-    let cancelled = false;
-
-    const loadState = async () => {
-      try {
-        const res = await fetch('/api/dungeon/state');
-        const data = await res.json();
-
-        if (cancelled) return;
-
-        if (data.error) {
-          throw new Error(data.error);
-        }
-
-        setState(data.state);
-        setError(null);
-      } catch (e) {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : '获取副本状态失败');
-        setState(null);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadState();
-
-    return () => {
-      cancelled = true;
-    };
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    setError(null);
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch('/api/dungeon/state', {
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok || data.error)
+        throw new Error(data.error || '获取副本状态失败');
+      if (request.current !== controller) return;
+      setState(data.state ?? null);
+    } catch (e) {
+      if (request.current !== controller) return;
+      setError(
+        controller.signal.aborted
+          ? '副本进度同步超时，请重试。'
+          : e instanceof Error
+            ? e.message
+            : '获取副本状态失败',
+      );
+    } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) setLoading(false);
+    }
   }, [hasCultivator]);
 
-  const refresh = () => {
-    fetchState();
-  };
+  useEffect(() => {
+    // Synchronize the remote run when the character becomes available; block entry until it resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refresh();
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [refresh]);
 
-  return {
-    state,
-    setState,
-    loading,
-    error,
-    refresh,
-  };
+  return { state, setState, loading, error, refresh };
 }

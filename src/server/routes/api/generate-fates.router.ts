@@ -1,62 +1,73 @@
 import { requireUser } from '@server/lib/hono/middleware';
 import type { AppEnv } from '@server/lib/hono/types';
-import { FATE_REROLL_LIMIT } from '@server/lib/services/FateConfig';
-import { FateEngine } from '@server/lib/services/FateEngine';
+import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock';
 import {
-  checkAndIncrementReroll,
   getTempCharacter,
-  getTempFates,
+  getTempRerollsRemaining,
   saveTempFates,
 } from '@server/lib/repositories/redisCultivatorRepository';
+import { FATE_REROLL_LIMIT } from '@server/lib/services/FateConfig';
+import { FateEngine } from '@server/lib/services/FateEngine';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-const GenerateFatesSchema = z.object({
-  tempId: z.string().min(1),
-});
-
+const GenerateFatesSchema = z.object({ tempId: z.string().uuid() });
 const router = new Hono<AppEnv>();
-
 router.post('/', requireUser(), async (c) => {
-  const parsed = GenerateFatesSchema.safeParse(await c.req.json());
-  if (!parsed.success) {
-    return c.json({ success: false, error: '请求参数格式错误' }, 400);
-  }
-
-  const { tempId } = parsed.data;
-  const cultivator = await getTempCharacter(tempId);
-  if (!cultivator) {
-    return c.json({ success: false, error: '角色推演已过期，请重新生成。' }, 404);
-  }
-
-  const previousFates = await getTempFates(tempId);
-  let remainingRerolls = FATE_REROLL_LIMIT;
-
-  if (previousFates && previousFates.length > 0) {
-    const rerollCheck = await checkAndIncrementReroll(tempId, FATE_REROLL_LIMIT);
-    if (!rerollCheck.allowed) {
-      return c.json(
-        {
-          success: false,
-          error: `逆天改命次数已尽（最多 ${FATE_REROLL_LIMIT} 次）`,
-        },
-        400,
-      );
-    }
-
-    remainingRerolls = rerollCheck.remaining;
-  }
-
-  const fates = await FateEngine.generateCandidatePool();
-  await saveTempFates(tempId, fates);
-
-  return c.json({
-    success: true,
-    data: {
-      fates,
-      remainingRerolls,
+  const user = c.get('user');
+  if (!user) return c.json({ success: false, error: '未授权访问' }, 401);
+  const { tempId } = GenerateFatesSchema.parse(await c.req.json());
+  return withRedisLock(
+    {
+      key: redisLockKeys.cultivatorCreation(user.id),
+      context: 'generate-fates',
+      timeoutMs: 30_000,
+      retries: 0,
     },
-  });
+    async (lease) => {
+      if (!(await getTempCharacter(tempId, user.id))) {
+        return c.json(
+          { success: false, error: '角色推演已过期，请重新生成。' },
+          404,
+        );
+      }
+      if (
+        (await getTempRerollsRemaining(tempId, user.id, FATE_REROLL_LIMIT)) ===
+        0
+      )
+        return c.json(
+          {
+            success: false,
+            error: `逆天改命次数已尽（最多 ${FATE_REROLL_LIMIT} 次）`,
+          },
+          400,
+        );
+      const fates = await FateEngine.generateCandidatePool();
+      lease.assertHeld();
+      const saved = await saveTempFates(
+        tempId,
+        user.id,
+        fates,
+        FATE_REROLL_LIMIT,
+      );
+      if (saved.expired)
+        return c.json(
+          { success: false, error: '角色推演已过期，请重新生成。' },
+          404,
+        );
+      if (!saved.allowed)
+        return c.json(
+          {
+            success: false,
+            error: `逆天改命次数已尽（最多 ${FATE_REROLL_LIMIT} 次）`,
+          },
+          400,
+        );
+      return c.json({
+        success: true,
+        data: { fates, remainingRerolls: saved.remaining },
+      });
+    },
+  );
 });
-
 export default router;

@@ -1,7 +1,7 @@
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import { getGameConceptLabel } from '@shared/lib/gameConceptDisplay';
 import type { ItemLibraryEntry } from '@shared/lib/itemLibrary';
 import { useState } from 'react';
@@ -9,6 +9,7 @@ import { ItemLibraryPicker } from './ItemLibraryPicker';
 import {
   createItemLibraryItemDraft,
   createReputationDraft,
+  createSectContributionDraft,
   createSpiritStoneDraft,
   type RewardSelectionDraft,
 } from './RewardSelectionEditor.helpers';
@@ -18,6 +19,7 @@ interface RewardSelectionEditorProps {
   onChange: (value: RewardSelectionDraft[]) => void;
   disabled?: boolean;
   allowEmpty?: boolean;
+  allowSectContribution?: boolean;
 }
 
 function getDraftSummary(
@@ -34,6 +36,11 @@ function getDraftSummary(
     return draft.quantity.trim() ? `${label} x${draft.quantity.trim()}` : label;
   }
 
+  if (draft.type === 'sect_contribution')
+    return draft.quantity.trim()
+      ? `宗门贡献 x${draft.quantity.trim()}`
+      : '宗门贡献';
+
   const item = itemLibraryItems[draft.itemId];
   const name = item?.name ?? draft.itemId ?? '未选择道具';
   return draft.quantity.trim() ? `${name} x${draft.quantity.trim()}` : name;
@@ -44,6 +51,7 @@ export function RewardSelectionEditor({
   onChange,
   disabled = false,
   allowEmpty = false,
+  allowSectContribution = false,
 }: RewardSelectionEditorProps) {
   const [selectedItems, setSelectedItems] = useState<
     Record<string, ItemLibraryEntry>
@@ -88,6 +96,16 @@ export function RewardSelectionEditor({
         >
           添加声望
         </InkButton>
+        {allowSectContribution && (
+          <InkButton
+            type="button"
+            variant="secondary"
+            onClick={() => onChange([...value, createSectContributionDraft()])}
+            disabled={disabled}
+          >
+            添加宗门贡献
+          </InkButton>
+        )}
         <ItemLibraryPicker
           value=""
           onChange={(itemId, item) => {
@@ -126,9 +144,11 @@ export function RewardSelectionEditor({
                   const nextDraft =
                     nextType === 'spirit_stones'
                       ? createSpiritStoneDraft()
-                      : nextType === 'reputation'
-                        ? createReputationDraft()
-                        : createItemLibraryItemDraft('');
+                      : nextType === 'sect_contribution'
+                        ? createSectContributionDraft()
+                        : nextType === 'reputation'
+                          ? createReputationDraft()
+                          : createItemLibraryItemDraft('');
                   updateDraft(index, nextDraft);
                 }}
                 disabled={disabled}
@@ -139,6 +159,9 @@ export function RewardSelectionEditor({
                 <option value="reputation">
                   {getGameConceptLabel('reputation')}
                 </option>
+                {allowSectContribution && (
+                  <option value="sect_contribution">宗门贡献</option>
+                )}
                 <option value="item_library">道具库道具</option>
               </InkSelect>
 
@@ -166,7 +189,9 @@ export function RewardSelectionEditor({
                     奖励项
                   </span>
                   <div className="border-ink/15 bg-bgpaper/70 text-ink rounded-sm border border-dashed px-3 py-2">
-                    {getGameConceptLabel(draft.type)}
+                    {draft.type === 'sect_contribution'
+                      ? '宗门贡献'
+                      : getGameConceptLabel(draft.type)}
                   </div>
                 </div>
               )}

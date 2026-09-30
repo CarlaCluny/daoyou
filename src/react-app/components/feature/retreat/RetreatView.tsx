@@ -13,6 +13,8 @@ import type { TaskInstance } from '@shared/types/task';
 import { cn } from '@shared/lib/utils';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { BreakthroughGuidance } from './BreakthroughGuidance';
+import { getNextStage } from '@server/utils/breakthroughCalculator';
 import { BreakthroughConfirmModal } from './BreakthroughConfirmModal';
 import { BreakthroughChanceDetails } from './BreakthroughChanceDetails';
 import type {
@@ -552,6 +554,7 @@ export function RetreatView({ sectContext }: RetreatViewProps) {
   }
 
   const canAttemptBreakthrough =
+    Boolean(getNextStage(cultivator.realm, cultivator.realm_stage)) &&
     Boolean(cultivationProgress?.canBreakthrough) &&
     (!isMajorBreakthrough || !majorBreakthroughBlocked);
   const guidanceText = getRetreatGuidanceText({
@@ -610,6 +613,10 @@ export function RetreatView({ sectContext }: RetreatViewProps) {
             activeValue={activeTab}
             onChange={(value) => setActiveTab(value as RetreatSceneTab)}
           />
+
+          <BreakthroughGuidance realm={cultivator.realm} stage={cultivator.realm_stage}
+            progress={cultivationProgress} blocked={majorBreakthroughBlocked}
+            loading={tasksLoading} error={taskError} missing={missingRequirements} />
 
           {activeTab === 'retreat' ? (
             <RetreatCultivationPanel

@@ -4,12 +4,12 @@ import { InkCard } from '@app/components/ui/InkCard';
 import { InkTag } from '@app/components/ui/InkTag';
 import type { ResourceOperation } from '@shared/engine/resource/types';
 import type { DungeonSettlement as DungeonSettlementType } from '@shared/lib/dungeon/types';
-import { Quality } from '@shared/types/constants';
-import type { Material } from '@shared/types/cultivator';
 import {
   getMaterialTypeLabel,
   getResourceTypeInfo,
 } from '@shared/lib/gameConceptDisplay';
+import { Quality } from '@shared/types/constants';
+import type { Material } from '@shared/types/cultivator';
 
 interface DisplayMaterial {
   name: string;
@@ -56,6 +56,8 @@ export function DungeonSettlement({
 
   const keyResources = [
     'spirit_stones',
+    'reputation',
+    'qi',
     'cultivation_exp',
     'comprehension_insight',
     'lifespan',
@@ -63,9 +65,26 @@ export function DungeonSettlement({
     .map((type) => ({
       type,
       value: gainByType[type] || 0,
-      info: getResourceTypeInfo(type),
+      info: getResourceTypeInfo(type === 'qi' ? 'world_qi' : type),
     }))
     .filter((item) => item.value > 0);
+
+  const otherGains = realGains.filter(
+    (gain) =>
+      gain.value > 0 &&
+      ![
+        'spirit_stones',
+        'reputation',
+        'qi',
+        'cultivation_exp',
+        'comprehension_insight',
+        'lifespan',
+        'material',
+        'hp_loss',
+        'mp_loss',
+        'battle',
+      ].includes(gain.type),
+  );
 
   const materialDrops = realGains
     .filter((gain) => gain.type === 'material')
@@ -164,6 +183,36 @@ export function DungeonSettlement({
           </div>
         )}
       </div>
+
+      {otherGains.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium">其他所得</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {otherGains.map((gain, index) => (
+              <div
+                key={`${gain.type}-${index}`}
+                className="bg-ink/5 border-ink/10 border px-3 py-3"
+              >
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words">
+                    {gain.name ||
+                      gain.data?.name ||
+                      getResourceTypeInfo(gain.type).label}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    +{gain.value.toLocaleString()}
+                  </span>
+                </div>
+                {gain.data?.description && (
+                  <p className="text-ink-secondary mt-2 text-xs leading-6 break-words">
+                    {gain.data.description}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="space-y-2">
         <div className="text-sm font-medium">机缘灵材</div>

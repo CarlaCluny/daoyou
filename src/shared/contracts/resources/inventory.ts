@@ -512,6 +512,7 @@ export const consumableSchema = z
       z
         .object({
           kind: z.literal('pill'),
+          specialEffect: z.literal('restore_qi_to_max').optional(),
           family: z.enum(PILL_FAMILY_VALUES),
           operations: z.array(conditionOperationSchema),
           consumeRules: z

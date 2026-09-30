@@ -491,6 +491,9 @@ export interface DungeonPendingAction {
 // === Internal State Management ===
 
 export interface DungeonState {
+  secretRealm?: import('../services/SecretRealmCombat').SecretRealmCombatProgress;
+  rewardSnapshot?: ResourceOperation[];
+  rewardConfigVersion?: number;
   runId?: string;
   cultivatorId: string;
   mapNodeId: string;

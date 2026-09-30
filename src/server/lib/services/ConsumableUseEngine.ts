@@ -31,6 +31,7 @@ import {
 import { getAttributeLabel } from '@shared/lib/gameConceptDisplay';
 import { getTrackConfig } from '@shared/lib/trackConfigRegistry';
 import type { Consumable } from '@shared/types/cultivator';
+import { restoresPersonalQi } from '@shared/config/secretRealmPill';
 import { randomUUID } from 'crypto';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -116,6 +117,23 @@ export const ConsumableUseEngine = {
     );
     if (!consumable) {
       throw new Error('该消耗品不存在或已耗尽。');
+    }
+
+    if (restoresPersonalQi(consumable)) {
+      if (!options.tx) throw new Error('天灵丹必须在玩家事务中服用');
+      if (!isPillConsumable(consumable) || consumable.spec.consumeRules.scene !== 'out_of_battle_only') {
+        throw new Error('该丹药不可在当前场景服用');
+      }
+      await QiService.restoreQi({
+        cultivatorId,
+        amount: 'fill_to_max',
+        source: 'secret_realm_pill',
+        actionInstanceId: randomUUID(),
+        tx: options.tx,
+        metadata: { consumableId, consumableName: consumable.name },
+      });
+      await consumeConsumableById(userId, cultivatorId, consumableId, 1, options.tx);
+      return { message: '已服用天灵丹，个人天地灵气已补满。', consumable };
     }
 
     if (isTalismanConsumable(consumable)) {

@@ -1,3 +1,4 @@
+import { restoresPersonalQi } from '@shared/config/secretRealmPill';
 import { getOrInitCultivationProgress } from '@server/utils/cultivationUtils';
 import { isAttributeResetTalismanScenario } from '@shared/config/attributeResetTalisman';
 import { isSectMeridianResetTalismanScenario } from '@shared/config/sectMeridianResetTalisman';
@@ -114,7 +115,7 @@ export function conditionChangesAfterConsumable(args: {
       eventType: 'sect.meridian_nodes.reset',
       operation: 'invalidate',
     });
-  } else if (isTalismanConsumable(args.consumable)) {
+  } else if (isTalismanConsumable(args.consumable) || restoresPersonalQi(args.consumable)) {
     if (typeof args.state.qi !== 'number' || !args.state.qiLastRefreshedAt) {
       throw new Error('聚灵符结算缺少权威灵气基线');
     }

@@ -5,6 +5,7 @@ import { InkCard } from '@app/components/ui/InkCard';
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { DungeonAbandonBattleResult } from '@app/lib/hooks/dungeon/useEnemyProbe';
+import { TIANLING_MAP_NODE_ID } from '@shared/config/secretRealms';
 import type { CultivatorDisplaySnapshot } from '@shared/engine/battle-v5/adapters/CultivatorDisplayAdapter';
 import { isConditionStatusActive } from '@shared/lib/condition';
 import { getConditionStatusTemplate } from '@shared/lib/conditionStatusRegistry';
@@ -65,6 +66,8 @@ function resolveDungeonRunSceneDescriptor(
   state: DungeonState,
 ) {
   const descriptor = resolveDungeonSceneDescriptor(sceneState);
+  if (state.mapNodeId === TIANLING_MAP_NODE_ID)
+    return { ...descriptor, sceneLabel: '天灵秘境' };
   const mapNode = getMapNode(state.mapNodeId);
 
   if (!mapNode?.name) return descriptor;

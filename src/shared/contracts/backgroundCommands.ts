@@ -4,6 +4,7 @@ export const BACKGROUND_COMMAND_STREAM = 'DAOYOU_BACKGROUND_COMMANDS';
 export const BACKGROUND_COMMAND_SUBJECT_PREFIX = 'daoyou.command.cron';
 
 export const BACKGROUND_COMMAND_TYPES = [
+  'npc.tick',
   'auction.expire',
   'bet-battle.expire',
   'ranking.rewards.distribute',
@@ -21,6 +22,7 @@ export const BACKGROUND_COMMAND_TYPES = [
 export type BackgroundCommandType = (typeof BACKGROUND_COMMAND_TYPES)[number];
 
 export const BACKGROUND_COMMAND_DEFINITIONS = {
+  'npc.tick': {version:1,subject:`${BACKGROUND_COMMAND_SUBJECT_PREFIX}.npc-tick.v1`,scheduleBucketMs:60_000},
   'auction.expire': {
     version: 1,
     subject: `${BACKGROUND_COMMAND_SUBJECT_PREFIX}.auction-expire.v1`,

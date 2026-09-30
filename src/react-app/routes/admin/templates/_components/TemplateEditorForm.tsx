@@ -1,10 +1,11 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
 import { TemplateStatus } from '@shared/types/admin-broadcast';
-import { useNavigate } from 'react-router';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { AdminButton } from '../../_components/AdminButton';
+import { AdminDisclosure, AdminSection } from '../../_components/AdminSection';
 
 type TemplateChannel = 'email' | 'game_mail';
 
@@ -120,72 +121,92 @@ export function TemplateEditorForm({
   };
 
   return (
-    <div className="space-y-4">
-      <InkSelect
-        label="模板频道"
-        value={channel}
-        onChange={(value) => setChannel(value as TemplateChannel)}
-        disabled={loading || mode === 'edit'}
+    <div className="admin-form-stack">
+      <AdminSection
+        title="模板基本信息"
+        description="设置模板名称、发送频道和启用状态。"
       >
-          <option value="email">email</option>
-          <option value="game_mail">game_mail</option>
-      </InkSelect>
+        <InkInput
+          label="模板名称"
+          value={name}
+          onChange={(value) => setName(value)}
+          placeholder="例如：新版本公告"
+          disabled={loading}
+        />
+        <div className="admin-form-grid">
+          <InkSelect
+            label="模板频道"
+            value={channel}
+            onChange={(value) => setChannel(value as TemplateChannel)}
+            disabled={loading || mode === 'edit'}
+          >
+            <option value="email">email</option>
+            <option value="game_mail">game_mail</option>
+          </InkSelect>
+          <InkSelect
+            label="状态"
+            value={status}
+            onChange={(value) => setStatus(value as TemplateStatus)}
+            disabled={loading}
+          >
+            <option value="active">active</option>
+            <option value="disabled">disabled</option>
+          </InkSelect>
+        </div>
+      </AdminSection>
 
-      <InkInput
-        label="模板名称"
-        value={name}
-        onChange={(value) => setName(value)}
-        placeholder="例如：新版本公告"
-        disabled={loading}
-      />
-
-      <InkInput
-        label={isEmail ? '主题模板（支持 {{var}}）' : '标题模板（可选）'}
-        value={subjectTemplate}
-        onChange={(value) => setSubjectTemplate(value)}
-        placeholder={
-          isEmail ? '例如：{{version}} 版本更新通知' : '例如：{{eventName}}'
-        }
-        disabled={loading}
-      />
-
-      <InkInput
-        label="正文模板（支持 {{var}}）"
-        value={contentTemplate}
-        onChange={(value) => setContentTemplate(value)}
-        placeholder="例如：道友您好，{{eventName}} 已开启..."
-        multiline
-        rows={10}
-        disabled={loading}
-      />
-
-      <InkInput
-        label="默认变量（JSON）"
-        value={defaultPayloadText}
-        onChange={(value) => setDefaultPayloadText(value)}
-        multiline
-        rows={6}
-        disabled={loading}
-      />
-
-      <InkSelect
-        label="状态"
-        value={status}
-        onChange={(value) => setStatus(value as TemplateStatus)}
-        disabled={loading}
+      <AdminSection
+        title="内容编辑"
+        description="填写发送时使用的标题与正文模板。"
       >
-          <option value="active">active</option>
-          <option value="disabled">disabled</option>
-      </InkSelect>
+        <InkInput
+          label={isEmail ? '主题模板（支持 {{var}}）' : '标题模板（可选）'}
+          value={subjectTemplate}
+          onChange={(value) => setSubjectTemplate(value)}
+          placeholder={
+            isEmail ? '例如：{{version}} 版本更新通知' : '例如：{{eventName}}'
+          }
+          disabled={loading}
+        />
+        <InkInput
+          label="正文模板（支持 {{var}}）"
+          value={contentTemplate}
+          onChange={(value) => setContentTemplate(value)}
+          placeholder="例如：道友您好，{{eventName}} 已开启..."
+          multiline
+          rows={10}
+          disabled={loading}
+        />
+      </AdminSection>
 
-      <div className="flex gap-3">
-        <InkButton variant="primary" onClick={submit} disabled={loading}>
-          {loading ? '保存中...' : mode === 'create' ? '创建模板' : '保存修改'}
-        </InkButton>
-        <InkButton href="/admin/templates" variant="secondary">
-          返回列表
-        </InkButton>
-      </div>
+      <AdminDisclosure
+        title="默认变量"
+        description="可选配置：为模板中的变量设置默认值。"
+      >
+        <InkInput
+          label="默认变量（JSON）"
+          value={defaultPayloadText}
+          onChange={(value) => setDefaultPayloadText(value)}
+          multiline
+          rows={6}
+          disabled={loading}
+        />
+      </AdminDisclosure>
+
+      <AdminSection title="保存模板">
+        <div className="admin-form-actions">
+          <AdminButton variant="primary" onClick={submit} disabled={loading}>
+            {loading
+              ? '保存中...'
+              : mode === 'create'
+                ? '创建模板'
+                : '保存修改'}
+          </AdminButton>
+          <AdminButton href="/admin/templates" variant="secondary">
+            返回列表
+          </AdminButton>
+        </div>
+      </AdminSection>
     </div>
   );
 }

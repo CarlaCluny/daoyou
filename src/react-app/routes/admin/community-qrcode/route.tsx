@@ -1,7 +1,8 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminSection } from '../_components/AdminSection';
 
 type LoadState = {
   groupNumber: string;
@@ -33,8 +34,7 @@ export default function CommunityQqGroupAdminPage() {
       } catch (error) {
         if (!cancelled) {
           pushToast({
-            message:
-              error instanceof Error ? error.message : '加载配置失败',
+            message: error instanceof Error ? error.message : '加载配置失败',
             tone: 'danger',
           });
         }
@@ -67,7 +67,10 @@ export default function CommunityQqGroupAdminPage() {
       }
       setGroupNumber(data.groupNumber ?? trimmed);
       setCustomized(true);
-      pushToast({ message: '已保存，玩家端将显示新的 QQ 群号', tone: 'success' });
+      pushToast({
+        message: '已保存，玩家端将显示新的 QQ 群号',
+        tone: 'success',
+      });
       await load();
     } catch (error) {
       pushToast({
@@ -80,22 +83,23 @@ export default function CommunityQqGroupAdminPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.22em]">
           COMMUNITY
         </p>
         <h2 className="font-heading text-ink mt-2 text-3xl">QQ 交流群</h2>
         <p className="text-ink-secondary mt-3 max-w-2xl text-sm leading-7">
-          在这里维护玩家端展示的 QQ 群号。保存后即时生效，玩家页会直接读取最新配置；
+          在这里维护玩家端展示的 QQ
+          群号。保存后即时生效，玩家页会直接读取最新配置；
           若数据库没有配置，则回退为默认群号 `1107586928`。
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6 space-y-4">
+      <AdminSection title="交流群设置" icon="users">
         {!customized && !loading ? (
           <p className="text-ink-secondary text-sm">
-            当前尚未写入数据库，玩家端显示的是代码内建默认群号。保存后即可改为后台控制。
+            尚未自定义群号，玩家端使用默认群号。保存后将使用这里的设置。
           </p>
         ) : null}
 
@@ -108,7 +112,7 @@ export default function CommunityQqGroupAdminPage() {
           disabled={loading || saving}
         />
 
-        <div className="flex flex-wrap gap-3">
+        <div className="admin-form-actions">
           <InkButton
             type="button"
             variant="primary"
@@ -126,12 +130,20 @@ export default function CommunityQqGroupAdminPage() {
             重新加载
           </InkButton>
         </div>
-
-        <div className="border-ink/20 bg-paper p-4">
-          <p className="text-ink-secondary text-xs tracking-[0.16em]">当前生效群号</p>
-          <p className="text-ink mt-2 text-2xl tracking-[0.18em]">{groupNumber || '1107586928'}</p>
+      </AdminSection>
+      <AdminSection
+        title="展示预览"
+        description="显示当前输入的内容，保存后才会对玩家生效。"
+      >
+        <div className="admin-readout">
+          <p className="text-ink-secondary text-xs tracking-[0.16em]">
+            QQ 群号
+          </p>
+          <p className="text-ink mt-2 text-2xl tracking-[0.18em]">
+            {groupNumber || '1107586928'}
+          </p>
         </div>
-      </section>
+      </AdminSection>
     </div>
   );
 }

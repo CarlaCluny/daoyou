@@ -42,6 +42,7 @@ export function registerInternalCronJobs(
   }
 
   scheduledTasks = [
+    Bun.cron('* * * * *',()=>runScheduledJob('npc.tick')),
     Bun.cron(AUCTION_EXPIRE_SCHEDULE, () => runScheduledJob('auction.expire')),
     Bun.cron(BET_BATTLE_EXPIRE_SCHEDULE, () =>
       runScheduledJob('bet-battle.expire'),

@@ -14,7 +14,7 @@
     "battle:smoke": "bun run scripts/online-battle-smoke.ts && bun run scripts/online-battle-worker-smoke.ts",
     "build": "bun run build:client && bun run build:server",
     "build:client": "tsc -b tsconfig.app.json && vite build --mode client",
-    "build:server": "tsc -b tsconfig.node.json && vite build --mode server && vite build --config vite.battle-worker.config.ts",
+    "build:server": "tsc -b tsconfig.node.json && vite build --mode server && vite build --config vite.battle-worker.config.ts && vite build --config vite.secret-realm-worker.config.ts",
     "dev": "bun run --parallel dev:api dev:web",
     "dev:api": "bun run --watch src/index.ts",
     "dev:web": "vite",

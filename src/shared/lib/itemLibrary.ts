@@ -1,4 +1,3 @@
-import type { MailAttachment } from '@shared/types/mail';
 import type { ResourceOperation } from '@shared/engine/resource/types';
 import { getGameConceptLabel } from '@shared/lib/gameConceptDisplay';
 import {
@@ -17,6 +16,7 @@ import {
   PILL_QUOTA_CATEGORY_VALUES,
   TALISMAN_SESSION_MODE_VALUES,
 } from '@shared/types/consumable';
+import type { MailAttachment } from '@shared/types/mail';
 import { z } from 'zod';
 
 const ConditionStatusDurationSchema = z.union([
@@ -163,6 +163,8 @@ export const ItemLibraryArtifactPayloadSchema = z.object({
   productModel: z.record(z.string(), z.unknown()),
 });
 
+export const MAIL_SECT_CONTRIBUTION_MAX = 100_000_000;
+
 export const MailAttachmentSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('spirit_stones'),
@@ -173,6 +175,11 @@ export const MailAttachmentSchema = z.discriminatedUnion('type', [
     type: z.literal('reputation'),
     name: z.string().trim().min(1).max(100),
     quantity: z.number().int().min(1),
+  }),
+  z.object({
+    type: z.literal('sect_contribution'),
+    name: z.string().trim().min(1).max(100),
+    quantity: z.number().int().min(1).max(MAIL_SECT_CONTRIBUTION_MAX),
   }),
   z.object({
     type: z.literal('cultivation_exp'),
@@ -292,11 +299,7 @@ export const ItemLibraryListQuerySchema = z.object({
   materialType: z.enum(MATERIAL_TYPE_VALUES).optional(),
   quality: z.enum(QUALITY_VALUES).optional(),
   q: z.string().trim().max(100).optional(),
-  itemIds: z
-    .string()
-    .trim()
-    .max(4000)
-    .optional(),
+  itemIds: z.string().trim().max(4000).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -326,15 +329,27 @@ export const ItemLibraryRewardSelectionSchema = z.discriminatedUnion('type', [
     quantity: z.number().int().min(1).max(100000000),
   }),
   z.object({
+    type: z.literal('sect_contribution'),
+    quantity: z.number().int().min(1).max(MAIL_SECT_CONTRIBUTION_MAX),
+  }),
+  z.object({
     type: z.literal('item_library'),
     itemId: ItemLibraryItemIdSchema,
     quantity: z.number().int().min(1).max(100000000),
   }),
 ]);
 
-export const ItemLibraryRewardSelectionsSchema = z.array(
+export const GameMailRewardSelectionsSchema = z.array(
   ItemLibraryRewardSelectionSchema,
 );
+
+// 宗门贡献只在邮件领取事务中结算，其他奖励入口不能接受此类型。
+export const ItemLibraryRewardSelectionsSchema =
+  GameMailRewardSelectionsSchema.refine(
+    (selections) =>
+      !selections.some((item) => item.type === 'sect_contribution'),
+    { message: '宗门贡献奖励仅支持游戏邮件' },
+  );
 
 export type ItemLibraryEntry = z.infer<typeof ItemLibraryEntrySchema>;
 export type ItemLibraryPayload =
@@ -342,8 +357,7 @@ export type ItemLibraryPayload =
   | z.infer<typeof ItemLibraryConsumablePayloadSchema>
   | z.infer<typeof ItemLibraryArtifactPayloadSchema>;
 export type ItemLibraryEditorConfig =
-  | Record<string, unknown>
-  | z.infer<typeof ArtifactEditorConfigSchema>;
+  Record<string, unknown> | z.infer<typeof ArtifactEditorConfigSchema>;
 export type CreateItemLibraryEntry = z.infer<
   typeof CreateItemLibraryEntrySchema
 >;
@@ -452,9 +466,19 @@ export function resolveItemLibrarySelections(
       };
     }
 
+    if (selection.type === 'sect_contribution') {
+      return {
+        type: 'sect_contribution',
+        name: getGameConceptLabel('contribution'),
+        quantity: selection.quantity,
+      };
+    }
+
     const item = itemMap.get(selection.itemId);
     if (!item) {
-      throw new ItemLibraryResolveError(`道具库道具不存在：${selection.itemId}`);
+      throw new ItemLibraryResolveError(
+        `道具库道具不存在：${selection.itemId}`,
+      );
     }
 
     return buildAttachmentFromItemLibraryEntry(item, selection.quantity);
@@ -474,6 +498,8 @@ export function attachmentsToResourceOperations(
       case 'reputation':
         gains.push({ type: 'reputation', value: item.quantity });
         break;
+      case 'sect_contribution':
+        throw new ItemLibraryResolveError('宗门贡献须通过邮件领取流程结算');
       case 'material':
         gains.push({
           type: 'material',

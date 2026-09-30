@@ -1,3 +1,4 @@
+import { runNpcTickJob } from '@server/lib/services/npc/NpcScheduler';
 import { getJetStreamClient } from '@server/lib/nats';
 import {
   parseBackgroundCommandEnvelope,
@@ -39,6 +40,7 @@ let cancelRestartWait: (() => void) | undefined;
 const activeHandlers = new Set<Promise<void>>();
 
 const handlers = {
+  'npc.tick': (command)=>runNpcTickJob(new Date(command.requestedAt)),
   'auction.expire': () => runAuctionExpireJob(),
   'bet-battle.expire': () => runBetBattleExpireJob(),
   'ranking.rewards.distribute': (command) =>

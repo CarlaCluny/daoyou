@@ -1,7 +1,6 @@
-import { InkModal } from '@app/components/layout';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import {
   getGameConceptLabel,
   getMaterialTypeLabel,
@@ -14,6 +13,7 @@ import {
   type Quality,
 } from '@shared/types/constants';
 import { useEffect, useMemo, useState } from 'react';
+import { AdminDrawer } from './AdminDrawer';
 
 type ItemLibraryEntryType = ItemLibraryEntry['type'];
 
@@ -236,11 +236,11 @@ export function ItemLibraryPicker({
   };
 
   const modal = (
-    <InkModal
+    <AdminDrawer
       isOpen={isOpen}
       onClose={() => setIsOpen(false)}
       title="选择道具库道具"
-      className="max-w-4xl"
+      className="admin-catalog-drawer"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-ink-secondary min-w-0 truncate text-sm">
@@ -273,7 +273,7 @@ export function ItemLibraryPicker({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="admin-form-surface space-y-4">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <InkInput
             label="名称 / ID"
@@ -398,7 +398,7 @@ export function ItemLibraryPicker({
           </div>
         </div>
       </div>
-    </InkModal>
+    </AdminDrawer>
   );
 
   if (triggerOnly) {

@@ -239,6 +239,48 @@
       "when": 1788147338302,
       "tag": "0033_spirit_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1789070131012,
+      "tag": "0034_secret_realms",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1789101597107,
+      "tag": "0035_market_purchase_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1789147156591,
+      "tag": "0036_admin_power_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1789167178881,
+      "tag": "0037_spirit_stone_statistics",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1789169421165,
+      "tag": "0038_secret_realm_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1789178530985,
+      "tag": "0039_npc_actors",
+      "breakpoints": true
     }
   ]
 }

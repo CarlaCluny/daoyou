@@ -1,3 +1,4 @@
+import { runNpcTickJob } from '@server/lib/services/npc/NpcScheduler';
 import {
   runAuctionExpireJob,
   runBetBattleExpireJob,
@@ -110,5 +111,7 @@ router.get('/sponsorship-cleanup', (c) =>
 router.get('/sponsorship-admin-digest', (c) =>
   handleCronRequest(c.req.raw, runSponsorshipAdminDigestJob),
 );
+
+router.get('/npc-tick',c=>handleCronRequest(c.req.raw,()=>runNpcTickJob()));
 
 export default router;

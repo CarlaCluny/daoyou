@@ -1,14 +1,12 @@
+import { getReadinessStatus } from '@server/lib/health/readiness';
 import type { AppEnv } from '@server/lib/hono/types';
-import { getMessageInfrastructureHealthStatus } from '@server/lib/mq/domainEventRegistry';
-import { getNatsHealthStatus } from '@server/lib/nats';
-import { getRedisHealthStatus } from '@server/lib/redis';
 import accountRouter from '@server/routes/api/account.router';
 import adminRouter from '@server/routes/api/admin';
 import alchemyFormulasRouter from '@server/routes/api/alchemy-formulas.router';
-import auctionRouter from '@server/routes/api/auction.router';
 import arenaRouter from '@server/routes/api/arena.router';
-import battleRecordsRouter from '@server/routes/api/battle-records.router';
+import auctionRouter from '@server/routes/api/auction.router';
 import battleMatchesRouter from '@server/routes/api/battle-matches.router';
+import battleRecordsRouter from '@server/routes/api/battle-records.router';
 import betBattlesRouter from '@server/routes/api/bet-battles.router';
 import blackMarketRouter from '@server/routes/api/black-market.router';
 import captchaRouter from '@server/routes/api/captcha.router';
@@ -32,9 +30,10 @@ import rankingsRouter from '@server/routes/api/rankings.router';
 import realtimeRouter from '@server/routes/api/realtime.router';
 import reputationShopRouter from '@server/routes/api/reputation-shop.router';
 import saveCharacterRouter from '@server/routes/api/save-character.router';
+import secretRealmsRouter from '@server/routes/api/secret-realms.router';
 import sectsRouter from '@server/routes/api/sects.router';
-import sponsorshipRouter from '@server/routes/api/sponsorship.router';
 import spiritFieldRouter from '@server/routes/api/spirit-field.router';
+import sponsorshipRouter from '@server/routes/api/sponsorship.router';
 import tasksRouter from '@server/routes/api/tasks.router';
 import towerRouter from '@server/routes/api/tower.router';
 import worldChatRouter from '@server/routes/api/world-chat.router';
@@ -43,38 +42,28 @@ import { Hono } from 'hono';
 
 const apiRouter = new Hono<AppEnv>();
 
-apiRouter.get('/health-check', async (c) => {
-  const [redis, nats] = await Promise.all([
-    getRedisHealthStatus(),
-    getNatsHealthStatus(),
-  ]);
-  const messaging = getMessageInfrastructureHealthStatus();
-  if (redis === 'down' || nats === 'down' || messaging === 'down') {
-    return c.json(
-      {
-        success: false,
-        error:
-          redis === 'down'
-            ? 'Redis unavailable'
-            : nats === 'down'
-              ? 'NATS unavailable'
-              : 'Message infrastructure unavailable',
-        redis,
-        nats,
-        messaging,
-      },
-      503,
-    );
-  }
-
-  return c.json({
-    success: true,
-    message: 'OK',
-    redis,
-    nats,
-    messaging,
-  });
+// Liveness intentionally avoids DB, Redis, NATS and worker dependency checks.
+apiRouter.get('/live', (c) => {
+  c.header('Cache-Control', 'no-store');
+  return c.json({ success: true, message: 'OK' });
 });
+
+apiRouter.get('/health-check', readinessHandler);
+apiRouter.get('/ready', readinessHandler);
+
+async function readinessHandler(c: import('hono').Context<AppEnv>) {
+  c.header('Cache-Control', 'no-store');
+  const status = await getReadinessStatus();
+  return c.json(
+    {
+      ...status,
+      ...(status.success
+        ? { message: 'OK' }
+        : { error: 'Service unavailable' }),
+    },
+    status.success ? 200 : 503,
+  );
+}
 
 apiRouter.route('/player', playerRouter);
 apiRouter.route('/account', accountRouter);
@@ -113,5 +102,7 @@ apiRouter.route('/sponsorship', sponsorshipRouter);
 apiRouter.route('/spirit-field', spiritFieldRouter);
 apiRouter.route('/v2/products', productsRouter);
 apiRouter.route('/world-chat', worldChatRouter);
+
+apiRouter.route('/secret-realms', secretRealmsRouter);
 
 export default apiRouter;

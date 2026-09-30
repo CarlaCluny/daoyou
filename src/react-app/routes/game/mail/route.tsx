@@ -20,13 +20,13 @@ import {
 } from '@app/lib/resources/inventory';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
+import { MAX_PLAYER_ITEM_QUANTITY } from '@shared/config/itemQuantity';
+import { MAX_FRIENDS_PER_CULTIVATOR } from '@shared/config/socialConfig';
 import type {
   FriendCultivatorSummary,
   FriendSearchResponse,
   FriendSearchResult,
 } from '@shared/contracts/friends';
-import { MAX_PLAYER_ITEM_QUANTITY } from '@shared/config/itemQuantity';
-import { MAX_FRIENDS_PER_CULTIVATOR } from '@shared/config/socialConfig';
 import { isPillConsumable } from '@shared/lib/consumables';
 import { QUALITY_ORDER, type Quality } from '@shared/types/constants';
 import type { Artifact, Consumable, Material } from '@shared/types/cultivator';
@@ -319,9 +319,7 @@ export default function MailPage() {
       .catch((loadError) => {
         pushToast({
           message:
-            loadError instanceof Error
-              ? loadError.message
-              : '获取好友名录失败',
+            loadError instanceof Error ? loadError.message : '获取好友名录失败',
           tone: 'warning',
         });
       })
@@ -478,12 +476,15 @@ export default function MailPage() {
 
     try {
       await navigator.share({
-        title: '万界道友',
-        text: '来万界道友与我结缘，一同踏上修仙之路。',
+        title: '万界道友•衍极界',
+        text: '来万界道友•衍极界与我结缘，一同踏上修仙之路。',
         url: link,
       });
     } catch (shareError) {
-      if (shareError instanceof DOMException && shareError.name === 'AbortError') {
+      if (
+        shareError instanceof DOMException &&
+        shareError.name === 'AbortError'
+      ) {
         return;
       }
       pushToast({ message: '分享失败，请改用复制链接', tone: 'warning' });

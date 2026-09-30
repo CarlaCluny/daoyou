@@ -5,12 +5,16 @@ import {
   CultivatorCreationCommandError,
 } from '@server/lib/services/CultivatorCreationApplicationService';
 import { toPlayerStateMutationResponse } from '@server/lib/services/ResourceMutationResponse';
+import { isValidFateSelection } from '@shared/engine/cultivator/creation/fateSelection';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 const SaveCharacterSchema = z.object({
-  tempCultivatorId: z.string(),
-  selectedFateIndices: z.array(z.number()).length(3),
+  tempCultivatorId: z.string().uuid(),
+  selectedFateIndices: z
+    .array(z.number().int().nonnegative())
+    .length(3)
+    .refine((indices) => isValidFateSelection(indices), '请选择三个不同的气运'),
 });
 
 const router = new Hono<AppEnv>();

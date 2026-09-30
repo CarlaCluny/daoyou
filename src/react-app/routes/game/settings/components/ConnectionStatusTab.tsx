@@ -1,3 +1,4 @@
+import { InkButton } from '@app/components/ui';
 import {
   REALTIME_CHANNEL_META,
   REALTIME_STATE_DOT_CLASS,
@@ -97,6 +98,15 @@ export function ConnectionStatusTab() {
       title="连接状态"
       description="当前浏览器与聊天、游戏实时服务器的连接情况。"
     >
+      <div className="mb-3">
+        <InkButton variant="secondary" onClick={() => {
+          realtimeClient.disconnect();
+          realtimeClient.connect();
+        }}>重新连接</InkButton>
+        <p className="text-ink-secondary mt-2 text-xs leading-6">
+          恢复连接后会核对角色状态；连接异常时请勿重复提交突破或购买。
+        </p>
+      </div>
       <div>
         {(Object.keys(REALTIME_CHANNEL_META) as RealtimeChannel[]).map(
           (channel) => (

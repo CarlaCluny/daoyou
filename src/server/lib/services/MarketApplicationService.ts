@@ -17,6 +17,7 @@ import {
 } from './MarketService';
 
 type PreparedPurchaseCommand<T> = {
+  idempotency?: { key: string; fingerprint: string };
   commit(tx: DbTransaction): Promise<{
     result: T;
     inventoryItems: Material[];
@@ -265,6 +266,7 @@ export async function purchaseMarketItems(args: {
         userId: args.actor.userId,
         cultivatorId: args.actor.cultivatorId,
         source: isBatch ? 'market_batch_buy' : 'market_buy',
+        idempotency: prepared.idempotency,
         command: async (tx) => {
           const command = await executeMarketPurchaseCommand(
             prepared,

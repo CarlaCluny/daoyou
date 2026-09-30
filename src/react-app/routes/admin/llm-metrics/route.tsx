@@ -1,6 +1,8 @@
-import { InkButton, InkSelect } from '@app/components/ui';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { InkSelect } from '@app/components/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AdminButton as InkButton } from '../_components/AdminButton';
+import { AdminSection } from '../_components/AdminSection';
 
 type LlmMetricsSummaryRow = {
   key: string;
@@ -99,17 +101,17 @@ async function fetchMetricsSnapshot(
   return payload.data;
 }
 
-function SummaryCard(props: {
-  title: string;
-  value: string;
-  hint?: string;
-}) {
+function SummaryCard(props: { title: string; value: string; hint?: string }) {
   return (
     <div className="border-ink/15 bg-bgpaper/85 border border-dashed p-4">
-      <p className="text-ink-secondary text-xs tracking-[0.2em]">{props.title}</p>
+      <p className="text-ink-secondary text-xs tracking-[0.2em]">
+        {props.title}
+      </p>
       <p className="text-ink mt-2 text-2xl font-semibold">{props.value}</p>
       {props.hint ? (
-        <p className="text-ink-secondary mt-2 text-xs leading-6">{props.hint}</p>
+        <p className="text-ink-secondary mt-2 text-xs leading-6">
+          {props.hint}
+        </p>
       ) : null}
     </div>
   );
@@ -161,20 +163,21 @@ export default function AdminLlmMetricsPage() {
   }, [snapshot]);
 
   return (
-    <div className="space-y-5">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.2em]">LLM OPS</p>
         <h2 className="font-heading text-ink mt-2 text-4xl">LLM 调用观测</h2>
         <p className="text-ink-secondary mt-2 max-w-3xl text-sm leading-7">
           这里看的是最近窗口内的 LLM 调用统计。重点关注场景维度的
-          `system/user/schema chars`、`input/output tokens`，以及 provider
-          usage 中是否出现 `cachedInputTokens` 等缓存字段。
+          `system/user/schema chars`、`input/output tokens`，以及 provider usage
+          中是否出现 `cachedInputTokens` 等缓存字段。
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 space-y-4 border border-dashed p-6">
+      <AdminSection title="调用概览" icon="monitor">
         <div className="flex flex-wrap items-center gap-3">
           <InkSelect
+            label="统计范围"
             size="sm"
             value={limit}
             onChange={(value) => setLimit(value)}
@@ -184,6 +187,7 @@ export default function AdminLlmMetricsPage() {
             <option value="1000">最近 1000 次</option>
           </InkSelect>
           <InkSelect
+            label="调用场景"
             size="sm"
             value={sceneId}
             onChange={(value) => setSceneId(value)}
@@ -194,15 +198,12 @@ export default function AdminLlmMetricsPage() {
               </option>
             ))}
           </InkSelect>
-          <InkButton
-            variant="secondary"
-            onClick={() => void loadSnapshot()}
-          >
+          <InkButton variant="secondary" onClick={() => void loadSnapshot()}>
             刷新
           </InkButton>
           <p className="text-ink-secondary text-xs">
-            数据源：{snapshot?.source ?? '未知'}，
-            最近刷新：{formatDateTime(snapshot?.generatedAt ?? null)}
+            数据源：{snapshot?.source ?? '未知'}， 最近刷新：
+            {formatDateTime(snapshot?.generatedAt ?? null)}
           </p>
         </div>
 
@@ -263,18 +264,24 @@ export default function AdminLlmMetricsPage() {
             </div>
 
             <div className="text-ink-secondary flex flex-wrap gap-6 text-xs">
-              <span>窗口起点：{formatDateTime(snapshot?.oldestRecordedAt ?? null)}</span>
-              <span>窗口终点：{formatDateTime(snapshot?.latestRecordedAt ?? null)}</span>
               <span>
-                usage 字段：{snapshot?.usageKeys.length ? snapshot.usageKeys.join(', ') : '无'}
+                窗口起点：{formatDateTime(snapshot?.oldestRecordedAt ?? null)}
+              </span>
+              <span>
+                窗口终点：{formatDateTime(snapshot?.latestRecordedAt ?? null)}
+              </span>
+              <span>
+                usage 字段：
+                {snapshot?.usageKeys.length
+                  ? snapshot.usageKeys.join(', ')
+                  : '无'}
               </span>
             </div>
           </>
         ) : null}
-      </section>
+      </AdminSection>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
-        <h3 className="text-ink text-xl font-semibold">按场景汇总</h3>
+      <AdminSection title="按场景汇总" icon="monitor">
         <p className="text-ink-secondary mt-2 text-sm">
           看这里最容易判断这次降本是否生效：`dungeon-round`、
           `dungeon-settlement` 的平均 chars 和 input tokens 是否明显下降。
@@ -298,18 +305,26 @@ export default function AdminLlmMetricsPage() {
                   <tr key={row.key} className="border-ink/8 border-b">
                     <td className="px-3 py-2 font-medium">{row.label}</td>
                     <td className="px-3 py-2">{row.calls}</td>
-                    <td className="px-3 py-2">{formatPercent(row.successRate)}</td>
                     <td className="px-3 py-2">
-                      {Math.round(row.avgSystemChars + row.avgUserChars + row.avgSchemaChars)}
+                      {formatPercent(row.successRate)}
+                    </td>
+                    <td className="px-3 py-2">
+                      {Math.round(
+                        row.avgSystemChars +
+                          row.avgUserChars +
+                          row.avgSchemaChars,
+                      )}
                       <div className="text-ink-secondary text-xs">
-                        s {row.avgSystemChars} / u {row.avgUserChars} / sc {row.avgSchemaChars}
+                        s {row.avgSystemChars} / u {row.avgUserChars} / sc{' '}
+                        {row.avgSchemaChars}
                       </div>
                     </td>
                     <td className="px-3 py-2">
                       {row.usage.inputTokens} / {row.usage.outputTokens}
                     </td>
                     <td className="px-3 py-2">
-                      {row.usage.cachedInputTokens} / {row.usage.cacheWriteInputTokens}
+                      {row.usage.cachedInputTokens} /{' '}
+                      {row.usage.cacheWriteInputTokens}
                     </td>
                     <td className="px-3 py-2">
                       {formatPercent(row.cacheHitCallRate)}
@@ -326,12 +341,12 @@ export default function AdminLlmMetricsPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </AdminSection>
 
-      <section className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
-        <h3 className="text-ink text-xl font-semibold">最近调用</h3>
+      <AdminSection title="最近调用" icon="monitor">
         <p className="text-ink-secondary mt-2 text-sm">
-          这里用于排查单次异常：某个场景突然 chars 暴涨、usage 不返回缓存字段、或某模型重试异常增多。
+          这里用于排查单次异常：某个场景突然 chars 暴涨、usage
+          不返回缓存字段、或某模型重试异常增多。
         </p>
         <div className="border-ink/15 mt-4 overflow-x-auto border border-dashed">
           <table className="w-full min-w-[1200px] text-sm">
@@ -349,22 +364,32 @@ export default function AdminLlmMetricsPage() {
             <tbody>
               {snapshot?.recentCalls.length ? (
                 snapshot.recentCalls.map((call) => (
-                  <tr key={`${call.recordedAt}-${call.sceneId}-${call.model}`} className="border-ink/8 border-b">
-                    <td className="px-3 py-2">{formatDateTime(call.recordedAt)}</td>
+                  <tr
+                    key={`${call.recordedAt}-${call.sceneId}-${call.model}`}
+                    className="border-ink/8 border-b"
+                  >
+                    <td className="px-3 py-2">
+                      {formatDateTime(call.recordedAt)}
+                    </td>
                     <td className="px-3 py-2">{call.sceneId}</td>
                     <td className="px-3 py-2">
                       <div>{call.provider}</div>
-                      <div className="text-ink-secondary text-xs">{call.model}</div>
+                      <div className="text-ink-secondary text-xs">
+                        {call.model}
+                      </div>
                     </td>
                     <td className="px-3 py-2">{call.status}</td>
                     <td className="px-3 py-2">
                       {call.systemChars + call.userChars + call.schemaChars}
                       <div className="text-ink-secondary text-xs">
-                        s {call.systemChars} / u {call.userChars} / sc {call.schemaChars}
+                        s {call.systemChars} / u {call.userChars} / sc{' '}
+                        {call.schemaChars}
                       </div>
                     </td>
                     <td className="px-3 py-2">{call.retryCount}</td>
-                    <td className="px-3 py-2 text-xs">{formatUsage(call.usage)}</td>
+                    <td className="px-3 py-2 text-xs">
+                      {formatUsage(call.usage)}
+                    </td>
                   </tr>
                 ))
               ) : (
@@ -377,7 +402,7 @@ export default function AdminLlmMetricsPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </AdminSection>
     </div>
   );
 }

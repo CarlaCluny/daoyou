@@ -1,9 +1,7 @@
 import { Quality } from '@shared/types/constants';
 import { AffixEffectTranslator } from '../affixes/AffixEffectTranslator';
 import { AffixRegistry } from '../affixes/AffixRegistry';
-import {
-  AffixListenerSpec,
-} from '../affixes/types';
+import { AffixListenerSpec } from '../affixes/types';
 import type { EffectConfig, ListenerConfig } from '../contracts/battle';
 import type { CreationProductType, RolledAffix } from '../types';
 /*
@@ -14,15 +12,19 @@ import { deriveProjectionQualityFromBudget } from '../analysis/ProjectionQuality
 import { CreationSession } from '../CreationSession';
 import { CompositionFacts } from '../rules/contracts/CompositionFacts';
 
-
-
 export function buildGroupedListeners({
   registry,
   translator,
   rolledAffixes,
   quality,
   defaultListenerSpec,
-}: { registry: AffixRegistry; translator: AffixEffectTranslator; rolledAffixes: RolledAffix[]; quality: Quality; defaultListenerSpec: AffixListenerSpec; }): ListenerConfig[] {
+}: {
+  registry: AffixRegistry;
+  translator: AffixEffectTranslator;
+  rolledAffixes: RolledAffix[];
+  quality: Quality;
+  defaultListenerSpec: AffixListenerSpec;
+}): ListenerConfig[] {
   const listenerMap = new Map<string, ListenerConfig>();
 
   for (const rolled of rolledAffixes) {
@@ -40,7 +42,11 @@ export function buildGroupedListeners({
     // order, so different-priority affixes must not be silently merged.
     const key = `${spec.eventType}||${spec.scope}||${spec.priority}`;
 
-    const guard = buildCreationListenerGuard(spec.eventType, effect, spec.guard);
+    const guard = buildCreationListenerGuard(
+      spec.eventType,
+      effect,
+      spec.guard,
+    );
 
     if (!listenerMap.has(key)) {
       listenerMap.set(key, {
@@ -70,14 +76,20 @@ export function buildCreationListenerGuard(
   effect: EffectConfig,
   guard?: ListenerConfig['guard'],
 ): ListenerConfig['guard'] | undefined {
-  if (eventType === 'DamageSegmentAppliedEvent' && executesDeathPrevent(effect)) {
+  if (
+    eventType === 'DamageSegmentAppliedEvent' &&
+    executesDeathPrevent(effect)
+  ) {
     return {
       ...guard,
       allowLethalWindow: true,
     };
   }
 
-  if (eventType !== 'DamageSegmentAppliedEvent' || !executesDamageResponse(effect)) {
+  if (
+    eventType !== 'DamageSegmentAppliedEvent' ||
+    !executesDamageResponse(effect)
+  ) {
     return guard;
   }
 
@@ -125,11 +137,15 @@ export function buildCompositionFacts(
   productType: CreationProductType,
   registry?: AffixRegistry,
 ): CompositionFacts {
-  const { intent, energyBudget, rolledAffixes, input, materialFingerprints } = session.state;
-  if (!intent) throw new Error('Cannot compose blueprint before resolving intent');
-  if (!energyBudget) throw new Error('Cannot compose blueprint before energy budgeting');
+  const { intent, energyBudget, rolledAffixes, input, materialFingerprints } =
+    session.state;
+  if (!intent)
+    throw new Error('Cannot compose blueprint before resolving intent');
+  if (!energyBudget)
+    throw new Error('Cannot compose blueprint before energy budgeting');
 
-  const projectionQualityProfile = deriveProjectionQualityFromBudget(energyBudget);
+  const projectionQualityProfile =
+    deriveProjectionQualityFromBudget(energyBudget);
 
   let coreEffectType: string | undefined;
   if (registry) {
@@ -156,6 +172,11 @@ export function buildCompositionFacts(
       remainingAffixEnergy: energyBudget.remaining,
     },
     projectionQualityProfile,
+    ...(session.state.intentCraftMeta?.selectionSeed !== undefined
+      ? {
+          projectionSeed: `${session.state.intentCraftMeta.selectionSeed}:projection`,
+        }
+      : {}),
     affixes: rolledAffixes,
     inputTags: session.state.inputTags,
     materialFingerprints,

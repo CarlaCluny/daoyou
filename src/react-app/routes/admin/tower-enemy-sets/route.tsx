@@ -1,13 +1,14 @@
 import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
+import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
 import {
   TOWER_ELIGIBLE_REALMS,
   type TowerPreparedEnemySetStatus,
 } from '@shared/lib/tower';
 import type { EnemyRace, RealmStage, RealmType } from '@shared/types/constants';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminDisclosure, AdminSection } from '../_components/AdminSection';
 
 type TowerSeasonMeta = {
   seasonKey: string;
@@ -116,9 +117,12 @@ async function fetchTowerEnemySets(
   if (seasonKey.trim()) {
     query.set('seasonKey', seasonKey.trim());
   }
-  const response = await fetch(`/api/admin/tower-enemy-sets?${query.toString()}`, {
-    cache: 'no-store',
-  });
+  const response = await fetch(
+    `/api/admin/tower-enemy-sets?${query.toString()}`,
+    {
+      cache: 'no-store',
+    },
+  );
   const payload = (await response.json()) as TowerEnemySetsResponse;
   if (!response.ok || !payload.success || !payload.data) {
     throw new Error(payload.error ?? '加载蜃楼敌人失败');
@@ -173,10 +177,11 @@ export default function AdminTowerEnemySetsPage() {
   const [realmDetails, setRealmDetails] = useState<
     Partial<Record<RealmType, TowerEnemySetRealmDetail>>
   >({});
-  const [detailLoadingRealm, setDetailLoadingRealm] = useState<RealmType | null>(
+  const [detailLoadingRealm, setDetailLoadingRealm] =
+    useState<RealmType | null>(null);
+  const [currentSeason, setCurrentSeason] = useState<TowerSeasonMeta | null>(
     null,
   );
-  const [currentSeason, setCurrentSeason] = useState<TowerSeasonMeta | null>(null);
   const [nextSeason, setNextSeason] = useState<TowerSeasonMeta | null>(null);
   const [targetRealm, setTargetRealm] = useState<RealmType | 'all'>('all');
   const [force, setForce] = useState(false);
@@ -243,7 +248,8 @@ export default function AdminTowerEnemySetsPage() {
       ready: realms.filter((realm) => realm.status === 'ready').length,
       missing: realms.filter((realm) => realm.status === 'missing').length,
       failed: realms.filter((realm) => realm.status === 'failed').length,
-      incomplete: realms.filter((realm) => realm.status === 'incomplete').length,
+      incomplete: realms.filter((realm) => realm.status === 'incomplete')
+        .length,
       enemies: realms.reduce((sum, realm) => sum + realm.enemyCount, 0),
     };
   }, [snapshot]);
@@ -319,7 +325,7 @@ export default function AdminTowerEnemySetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-form-page">
       <header className="border-ink/15 bg-bgpaper/90 border border-dashed p-6">
         <p className="text-ink-secondary text-xs tracking-[0.22em]">
           TOWER OPS
@@ -331,7 +337,7 @@ export default function AdminTowerEnemySetsPage() {
         </p>
       </header>
 
-      <section className="border-ink/15 bg-bgpaper/90 space-y-4 border border-dashed p-6">
+      <AdminSection title="周表查询" icon="game">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <InkInput
             label="周版本"
@@ -381,8 +387,13 @@ export default function AdminTowerEnemySetsPage() {
           <SummaryTile label="不完整" value={String(totals.incomplete)} />
           <SummaryTile label="敌人数" value={String(totals.enemies)} />
         </div>
-
-        <div className="border-ink/15 bg-paper/80 grid gap-3 border border-dashed p-4 md:grid-cols-[minmax(0,220px)_auto_auto] md:items-end">
+      </AdminSection>
+      <AdminDisclosure
+        title="手动生成敌人"
+        description="选择境界补齐敌人数据；强制覆盖会替换已有数据。"
+        icon="game"
+      >
+        <div className="admin-form-grid">
           <InkSelect
             label="生成范围"
             value={targetRealm}
@@ -413,9 +424,9 @@ export default function AdminTowerEnemySetsPage() {
             {generating ? '生成中...' : '手动生成'}
           </InkButton>
         </div>
-      </section>
+      </AdminDisclosure>
 
-      <section className="space-y-4">
+      <section className="admin-section-stack" aria-label="各境界敌人周表">
         {loading ? (
           <p className="text-ink-secondary text-sm">正在加载蜃楼敌人周表...</p>
         ) : null}
@@ -435,7 +446,7 @@ export default function AdminTowerEnemySetsPage() {
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-ink/15 bg-paper/80 border border-dashed p-3">
+    <div className="admin-readout">
       <p className="text-ink-secondary text-xs tracking-[0.16em]">{label}</p>
       <p className="text-ink mt-1 text-lg font-semibold">{value}</p>
     </div>
@@ -454,13 +465,13 @@ function RealmPanel({
   onLoadDetail: () => void;
 }) {
   return (
-    <div className="border-ink/15 bg-bgpaper/90 border border-dashed p-5">
+    <div className="admin-feature-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-ink text-xl font-semibold">{realm.realm}</h3>
           <p className="text-ink-secondary mt-1 text-sm">
-            {getStatusLabel(realm.status)} · {realm.enemyCount}/20 层 ·
-            schema {realm.schemaVersion ?? '-'}
+            {getStatusLabel(realm.status)} · {realm.enemyCount}/20 层 · schema{' '}
+            {realm.schemaVersion ?? '-'}
           </p>
         </div>
         <div className="text-ink-secondary text-right text-xs leading-6">
@@ -513,7 +524,9 @@ function RealmPanel({
                   <td className="px-2 py-2">
                     {enemy.name}
                     {enemy.title ? (
-                      <span className="text-ink-secondary">「{enemy.title}」</span>
+                      <span className="text-ink-secondary">
+                        「{enemy.title}」
+                      </span>
                     ) : null}
                   </td>
                   <td className="px-2 py-2">

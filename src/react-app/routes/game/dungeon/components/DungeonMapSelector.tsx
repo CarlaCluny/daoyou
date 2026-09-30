@@ -29,12 +29,14 @@ export function DungeonMapSelector({
 }: DungeonMapSelectorProps) {
   if (!selectedNode) {
     return (
-      <InkCard className="p-8 text-center">
-        <p className="text-ink-secondary">请选择一个秘境</p>
-        <InkButton href="/game/map" variant="primary" className="mt-4">
-          前往地图
-        </InkButton>
-      </InkCard>
+      <div className="space-y-4">
+        <InkCard className="p-8 text-center">
+          <p className="text-ink-secondary">请选择一个秘境</p>
+          <InkButton href="/game/map" variant="primary" className="mt-4">
+            前往地图
+          </InkButton>
+        </InkCard>
+      </div>
     );
   }
 

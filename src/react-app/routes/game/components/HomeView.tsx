@@ -50,6 +50,7 @@ export function HomeView() {
     tasks,
     loading: tasksLoading,
     error: taskError,
+    reload: reloadTasks,
   } = useTaskList(cultivator?.id);
   const [yieldHours, setYieldHours] = useState(() =>
     calculateYieldHours(cultivator?.last_yield_at),
@@ -118,7 +119,7 @@ export function HomeView() {
     [cultivator, tasks],
   );
 
-  if (isLoading || tasksLoading || !tasks) {
+  if (isLoading && !cultivator) {
     return <GameSceneLoading message="正在推演天机……" />;
   }
 
@@ -138,11 +139,13 @@ export function HomeView() {
   const urgentItems: ReactNode[] = [];
   const unallocatedAttributePoints =
     cultivator.unallocated_attribute_points ?? 0;
-  const noviceAction = getNextNoviceHomeAction({
-    tasks,
-    hp: display?.resources.hp,
-    mp: display?.resources.mp,
-  });
+  const noviceAction = tasks
+    ? getNextNoviceHomeAction({
+        tasks,
+        hp: display?.resources.hp,
+        mp: display?.resources.mp,
+      })
+    : null;
   const hasYieldAlert = yieldHours >= 1;
   const hasResourceAlert =
     caveStatus !== null &&
@@ -274,6 +277,21 @@ export function HomeView() {
   return (
     <GameSceneFrame title="洞府" aside={<HomeAside />}>
       <GameSceneSection title="当下要事">
+        {taskError ? (
+          <InkNotice>
+            任务暂时无法更新。
+            {tasks ? '下方任务为上次获取的数据。' : '洞府其他功能仍可使用。'}
+            <InkButton
+              disabled={tasksLoading}
+              onClick={() => void reloadTasks()}
+              className="ml-2 min-h-11"
+            >
+              重试任务
+            </InkButton>
+          </InkNotice>
+        ) : tasksLoading ? (
+          <p role="status">正在更新任务……</p>
+        ) : null}
         <div>
           {urgentItems.length > 0 ? (
             urgentItems.slice(0, 4)

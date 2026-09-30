@@ -1,3 +1,5 @@
+import { RealmStage, RealmType } from '@shared/types/constants';
+import type { ProjectionQualityProfile } from '../../analysis/ProjectionQualityProfile';
 import {
   CreationIntent,
   CreationProductType,
@@ -6,8 +8,6 @@ import {
   RecipeMatch,
   RolledAffix,
 } from '../../types';
-import { RealmStage, RealmType } from '@shared/types/constants';
-import type { ProjectionQualityProfile } from '../../analysis/ProjectionQualityProfile';
 
 export interface CompositionEnergySummary {
   effectiveTotal: number;
@@ -37,4 +37,6 @@ export interface CompositionFacts {
   anchorRealm?: RealmType;
   anchorRealmStage?: RealmStage;
   projectionContext?: CreationSkillProjectionContext;
+  /** Independent deterministic stream for newly generated passive modifiers. */
+  projectionSeed?: string;
 }

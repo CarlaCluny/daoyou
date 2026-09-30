@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { consumableSchema } from '@shared/contracts/resources/inventory';
 import {
+  GameMailRewardSelectionsSchema,
   ItemLibraryConsumablePayloadSchema,
   ItemLibraryMaterialPayloadSchema,
+  ItemLibraryRewardSelectionsSchema,
+  attachmentsToResourceOperations,
   buildAttachmentFromItemLibraryEntry,
+  parseMailAttachments,
+  resolveItemLibrarySelections,
+  summarizeMailAttachments,
 } from './itemLibrary';
 
 function buildPillPayload() {
@@ -145,5 +151,54 @@ describe('ItemLibraryMaterialPayloadSchema', () => {
     if (attachment.type !== 'material') return;
     expect(attachment.data.details).toEqual(payload.details);
     expect(attachment.data.quantity).toBe(2);
+  });
+});
+
+describe('game mail sect contribution rewards', () => {
+  it('accepts a mixed game-mail reward and preserves its contribution label', () => {
+    const selections = GameMailRewardSelectionsSchema.parse([
+      { type: 'spirit_stones', quantity: 20 },
+      { type: 'sect_contribution', quantity: 50 },
+    ]);
+    const attachments = parseMailAttachments(
+      resolveItemLibrarySelections(selections, []),
+    );
+    expect(summarizeMailAttachments(attachments)).toEqual([
+      '灵石 x20',
+      '宗门贡献 x50',
+    ]);
+  });
+
+  it.each([0, -1, 1.5, 100_000_001, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid sect contribution quantity %s',
+    (quantity) => {
+      expect(
+        GameMailRewardSelectionsSchema.safeParse([
+          { type: 'sect_contribution', quantity },
+        ]).success,
+      ).toBe(false);
+    },
+  );
+
+  it('keeps sect rewards out of reward channels without sect settlement', () => {
+    expect(
+      ItemLibraryRewardSelectionsSchema.safeParse([
+        { type: 'sect_contribution', quantity: 50 },
+      ]).success,
+    ).toBe(false);
+    expect(() =>
+      attachmentsToResourceOperations([
+        { type: 'sect_contribution', name: '宗门贡献', quantity: 50 },
+      ]),
+    ).toThrow('宗门贡献须通过邮件领取流程结算');
+    expect(
+      attachmentsToResourceOperations([
+        { type: 'spirit_stones', name: '灵石', quantity: 20 },
+        { type: 'reputation', name: '声望', quantity: 10 },
+      ]),
+    ).toEqual([
+      { type: 'spirit_stones', value: 20 },
+      { type: 'reputation', value: 10 },
+    ]);
   });
 });

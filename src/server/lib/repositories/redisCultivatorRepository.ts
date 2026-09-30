@@ -1,101 +1,129 @@
-import { Cultivator } from '@shared/types/cultivator';
+import type { Cultivator } from '@shared/types/cultivator';
 import { redis } from '../redis';
 import { parseRedisJson } from '../redis/json';
 
-const TEMP_CHAR_TTL = 3600; // 1 hour in seconds
+const TEMP_CHAR_TTL = 3600;
 const TEMP_PREFIX = 'temp_cultivator:';
-const TEMP_FATES_PREFIX = 'temp_fates:';
-const REROLL_COUNT_PREFIX = 'reroll_count:';
 
-/**
- * Save temporary cultivator to Redis
- */
+// Keep domain JSON opaque to Lua: Redis cjson turns empty arrays into objects.
+type TempCharacter = {
+  ownerUserId: string;
+  cultivatorJson: string;
+  fatesJson?: string;
+  rerolls: number;
+};
+
 export async function saveTempCharacter(
   cultivator: Cultivator,
+  userId: string,
 ): Promise<string> {
+  if (!userId) throw new Error('临时角色缺少所属账号');
   const tempId = crypto.randomUUID();
-  const key = `${TEMP_PREFIX}${tempId}`;
-
-  await redis.set(key, JSON.stringify(cultivator), 'EX', TEMP_CHAR_TTL);
-
+  await redis.set(
+    `${TEMP_PREFIX}${tempId}`,
+    JSON.stringify({
+      ownerUserId: userId,
+      cultivatorJson: JSON.stringify(cultivator),
+      rerolls: 0,
+    } satisfies TempCharacter),
+    'EX',
+    TEMP_CHAR_TTL,
+  );
   return tempId;
 }
 
-/**
- * Get temporary cultivator from Redis
- */
+async function getOwnedTemp(
+  tempId: string,
+  userId: string,
+): Promise<TempCharacter | null> {
+  const key = `${TEMP_PREFIX}${tempId}`;
+  const data = parseRedisJson<TempCharacter>(await redis.get(key), key);
+  // Ownerless legacy data cannot be safely assigned to a caller.
+  return userId && data?.ownerUserId === userId && data.cultivatorJson
+    ? data
+    : null;
+}
+
 export async function getTempCharacter(
   tempId: string,
+  userId: string,
 ): Promise<Cultivator | null> {
-  const key = `${TEMP_PREFIX}${tempId}`;
-  return parseRedisJson<Cultivator>(await redis.get(key), key);
+  const data = await getOwnedTemp(tempId, userId);
+  return data ? (JSON.parse(data.cultivatorJson) as Cultivator) : null;
 }
 
-/**
- * Save temporary fates to Redis
- */
-export async function saveTempFates(
-  tempId: string,
-  fates: Cultivator['pre_heaven_fates'],
-): Promise<void> {
-  const key = `${TEMP_FATES_PREFIX}${tempId}`;
-  await redis.set(key, JSON.stringify(fates), 'EX', TEMP_CHAR_TTL);
-}
-
-/**
- * Get temporary fates from Redis
- */
 export async function getTempFates(
   tempId: string,
+  userId: string,
 ): Promise<Cultivator['pre_heaven_fates'] | null> {
-  const key = `${TEMP_FATES_PREFIX}${tempId}`;
-  return parseRedisJson<Cultivator['pre_heaven_fates']>(await redis.get(key), key);
+  const data = await getOwnedTemp(tempId, userId);
+  return data?.fatesJson
+    ? (JSON.parse(data.fatesJson) as Cultivator['pre_heaven_fates'])
+    : null;
 }
 
-/**
- * Check and increment reroll count
- * Returns true if reroll is allowed (count < maxRerolls)
- */
-export async function checkAndIncrementReroll(
+export async function getTempRerollsRemaining(
   tempId: string,
+  userId: string,
   maxRerolls: number,
-): Promise<{ allowed: boolean; remaining: number }> {
-  const key = `${REROLL_COUNT_PREFIX}${tempId}`;
-  const count = await redis.incr(key);
-
-  // Set TTL if it's the first increment
-  if (count === 1) {
-    await redis.expire(key, TEMP_CHAR_TTL);
-  }
-
-  // count is 1-based after incr.
-  // If maxRerolls is 5, we allow 1, 2, 3, 4, 5.
-  // If count is 6, we return false.
-
-  // Actually, the user asked for "regenerate once again", implying initial generation doesn't count as a reroll?
-  // Or "regenerate function... each character can regenerate fates 5 times".
-  // Let's assume the first manual click is the first reroll.
-  // The API will be called for the initial set as well, which might not count as a "reroll".
-  // However, for simplicity, we can treat the "generate-fates" API as the "roll" action.
-  // We can pass a flag to bypass the check for the FIRST automated call if needed,
-  // but simpler to just set detailed logic in the API.
-  // Here just purely incr and check.
-
-  if (count > maxRerolls) {
-    return { allowed: false, remaining: 0 };
-  }
-
-  return { allowed: true, remaining: maxRerolls - count };
+): Promise<number | null> {
+  const data = await getOwnedTemp(tempId, userId);
+  return data ? Math.max(0, maxRerolls - data.rerolls) : null;
 }
 
-/**
- * Delete all temporary data for a character
- */
-export async function deleteTempData(tempId: string): Promise<void> {
-  const keys = [
+// Atomic owner check, reroll budget and replacement. KEEPTTL never extends
+// the original character lifetime and an expired record cannot be resurrected.
+export async function saveTempFates(
+  tempId: string,
+  userId: string,
+  fates: Cultivator['pre_heaven_fates'],
+  maxRerolls: number,
+): Promise<{ allowed: boolean; remaining: number; expired: boolean }> {
+  const result = (await redis.eval(
+    `
+    local raw = redis.call('GET', KEYS[1])
+    if not raw then return {-1, 0} end
+    local data = cjson.decode(raw)
+    if data.ownerUserId ~= ARGV[1] or not data.cultivatorJson then return {-1, 0} end
+    local count = data.rerolls or 0
+    if data.fatesJson then
+      if count >= tonumber(ARGV[3]) then return {0, 0} end
+      count = count + 1
+    end
+    data.fatesJson = ARGV[2]
+    data.rerolls = count
+    redis.call('SET', KEYS[1], cjson.encode(data), 'KEEPTTL')
+    return {1, tonumber(ARGV[3]) - count}
+  `,
+    1,
     `${TEMP_PREFIX}${tempId}`,
-    `${TEMP_FATES_PREFIX}${tempId}`,
-    `${REROLL_COUNT_PREFIX}${tempId}`,
-  ];
-  await redis.del(...keys);
+    userId,
+    JSON.stringify(fates),
+    maxRerolls,
+  )) as [number, number];
+  return {
+    allowed: result[0] === 1,
+    remaining: result[1],
+    expired: result[0] === -1,
+  };
+}
+
+export async function deleteTempData(
+  tempId: string,
+  userId: string,
+): Promise<void> {
+  await redis.eval(
+    `
+    local raw = redis.call('GET', KEYS[1])
+    if not raw then return 0 end
+    local data = cjson.decode(raw)
+    if data.ownerUserId ~= ARGV[1] then return 0 end
+    return redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+  `,
+    3,
+    `${TEMP_PREFIX}${tempId}`,
+    `temp_fates:${tempId}`,
+    `reroll_count:${tempId}`,
+    userId,
+  );
 }

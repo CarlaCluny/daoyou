@@ -1,5 +1,5 @@
 name: 提交服务器加入「万界」
-description: 申请将基于《万界道友》开源部署的服务器收录到 README「万界」名录
+description: 上游项目社区名录模板：申请将基于《万界道友》开源部署的服务器收录到 README「万界」名录
 title: "[万界申请] "
 body:
   - type: markdown

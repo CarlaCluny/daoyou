@@ -45,7 +45,10 @@ export function MailDetailModal({
       onClose();
     } catch (error) {
       console.error('Claim failed', error);
-      pushToast({ message: '领取失败', tone: 'danger' });
+      pushToast({
+        message: error instanceof Error ? error.message : '领取失败',
+        tone: 'danger',
+      });
     } finally {
       setIsClaiming(false);
     }
@@ -72,7 +75,7 @@ export function MailDetailModal({
             <h4 className="text-ink-secondary text-sm font-bold">
               🎁 附赠物品
             </h4>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {mail.attachments?.map((item, idx) => (
                 <div
                   key={idx}
@@ -85,7 +88,8 @@ export function MailDetailModal({
                     {item.type === 'spirit_stones' && (
                       <span className="text-ink">{item.name}</span>
                     )}
-                    {item.type === 'reputation' && (
+                    {(item.type === 'reputation' ||
+                      item.type === 'sect_contribution') && (
                       <span className="text-ink">{item.name}</span>
                     )}
                     {item.type === 'cultivation_exp' && (
@@ -95,7 +99,10 @@ export function MailDetailModal({
                       <span className="text-ink">{item.name}</span>
                     )}
                     {item.type === 'material' && (
-                      <InkBadge tier={(item.data as Material)?.rank} hideTierText>
+                      <InkBadge
+                        tier={(item.data as Material)?.rank}
+                        hideTierText
+                      >
                         {item.name}
                       </InkBadge>
                     )}
