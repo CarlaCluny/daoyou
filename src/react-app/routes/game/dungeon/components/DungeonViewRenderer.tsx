@@ -4,11 +4,11 @@ import { InkButton } from '@app/components/ui/InkButton';
 import { InkCard } from '@app/components/ui/InkCard';
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
-import { DungeonAbandonBattleResult } from '@app/lib/hooks/dungeon/useEnemyProbe';
 import { TIANLING_MAP_NODE_ID } from '@shared/config/secretRealms';
-import type { CultivatorDisplaySnapshot } from '@shared/engine/battle-v5/adapters/CultivatorDisplayAdapter';
+import type { DungeonMaterialSelection } from '@shared/contracts/combatV6Dungeon';
 import { isConditionStatusActive } from '@shared/lib/condition';
 import { getConditionStatusTemplate } from '@shared/lib/conditionStatusRegistry';
+import { dungeonReadiness } from '@shared/lib/dungeon/readiness';
 import type {
   DungeonOption,
   DungeonRecoverAction,
@@ -18,7 +18,6 @@ import {
   canChallengeDungeonRealm,
   getMapNode,
 } from '@shared/lib/game/mapSystem';
-import { evaluateNoviceReadiness } from '@shared/lib/noviceGuidance';
 import type { Cultivator } from '@shared/types/cultivator';
 import type { TaskInstance } from '@shared/types/task';
 import { DungeonSceneScreen } from '../dungeonScene';
@@ -31,31 +30,29 @@ import { BattleCallbackData, DungeonBattle } from './DungeonBattle';
 import { DungeonExploring } from './DungeonExploring';
 import { DungeonLooting } from './DungeonLooting';
 import { DungeonMapSelector } from './DungeonMapSelector';
-import { DungeonRunPanel } from './DungeonRunPanel';
+import type { DungeonDisplayResources } from './DungeonRunPanel';
 import { DungeonSettlement } from './DungeonSettlement';
 
 interface DungeonViewRendererProps {
   viewState: DungeonViewState;
-  cultivator:
-    | (Pick<
-        Cultivator,
-        'id' | 'realm' | 'attributes' | 'condition' | 'equipped'
-      > & {
-        inventory: Pick<Cultivator['inventory'], 'artifacts'>;
-      })
-    | null;
-  displayResources?: CultivatorDisplaySnapshot['resources'];
+  cultivator: Pick<
+    Cultivator,
+    'id' | 'realm' | 'attributes' | 'condition'
+  > | null;
+  displayResources?: DungeonDisplayResources;
   tasks: TaskInstance[];
   processing: boolean;
   actions: {
+    beginBattle: () => Promise<void>;
     startDungeon: (nodeId: string) => Promise<void>;
-    performAction: (option: DungeonOption) => Promise<void>;
+    performAction: (
+      option: DungeonOption,
+      selections?: DungeonMaterialSelection[],
+    ) => Promise<void>;
     quitDungeon: () => Promise<boolean>;
     continueLooting: () => Promise<void>;
     escapeLooting: () => Promise<void>;
     recoverDungeon: (action: DungeonRecoverAction) => Promise<void>;
-    startBattle: (enemyName: string) => void;
-    abandonBattle: (result: DungeonAbandonBattleResult) => Promise<void>;
     completeBattle: (data: BattleCallbackData | null) => void;
   };
   onSettlementConfirm?: () => void;
@@ -80,9 +77,9 @@ function resolveDungeonRunSceneDescriptor(
 
 function renderPreparationNotice(
   cultivator: Pick<Cultivator, 'realm' | 'condition'> | null,
-  displayResources: CultivatorDisplaySnapshot['resources'] | undefined,
+  displayResources: DungeonDisplayResources | undefined,
   selectedNode: ReturnType<typeof getMapNode> | null,
-  readiness: ReturnType<typeof evaluateNoviceReadiness> | null,
+  readiness: ReturnType<typeof dungeonReadiness> | null,
 ) {
   if (!cultivator) return null;
 
@@ -112,7 +109,7 @@ function renderPreparationNotice(
         ? `当前有${statusNames}状态，出行前可先调息。`
         : hpPercent < 60 || mpPercent < 60
           ? '气血或法力偏低，出行前可先补足。'
-          : '状态平稳，可以出行；遇险时优先查探再决断。';
+          : '状态平稳，可以出行；战后可休整，或带着已有收获离开。';
 
   return (
     <GameSceneSection
@@ -121,14 +118,16 @@ function renderPreparationNotice(
         title: '秘境探索说明',
         content: (
           <div className="space-y-3 text-sm leading-7">
-            <p>秘境推进以当前轮次、选项代价、危险度和结算结果为准。</p>
+            <p>每轮选择前可查看代价与危险度，离开秘境时结算收获。</p>
             <p>
               气血、法力、异常状态用于出行前判断，不作为探索选项的通过条件。
             </p>
             <p>
-              遭遇强敌时可先查探；撤退会进入结算或离开流程，继续深入会提高风险与收益预期。
+              遭遇战逐行动播报；胜利后可继续深入或离开，失败或成功逃跑则结算此前收获。
             </p>
-            <p>丹药仍通过储物袋等通用入口使用，不写入当前副本进度。</p>
+            <p>
+              探索休整时可使用恢复丹药；战斗中不能用药，场次之间不会自动恢复气血与法力。
+            </p>
           </div>
         ),
       }}
@@ -138,7 +137,7 @@ function renderPreparationNotice(
           <div>
             <div className="mb-1 flex items-center justify-between gap-3 text-xs">
               <span className="text-ink-secondary">气血</span>
-              <span className="text-ink tabular-nums">
+              <span className="text-ink font-mono">
                 {Math.floor(hp?.current ?? 0)}/{Math.floor(hp?.max ?? 0)}
               </span>
             </div>
@@ -152,7 +151,7 @@ function renderPreparationNotice(
           <div>
             <div className="mb-1 flex items-center justify-between gap-3 text-xs">
               <span className="text-ink-secondary">法力</span>
-              <span className="text-ink tabular-nums">
+              <span className="text-ink font-mono">
                 {Math.floor(mp?.current ?? 0)}/{Math.floor(mp?.max ?? 0)}
               </span>
             </div>
@@ -190,7 +189,7 @@ function renderPreparationNotice(
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <InkButton href="/game/map" variant="secondary">
+          <InkButton href="/game/map-v2" variant="secondary">
             {selectedNode ? '重选秘境' : '前往地图'}
           </InkButton>
           <InkButton href="/game/inn" variant="secondary">
@@ -212,7 +211,6 @@ export function DungeonViewRenderer({
   viewState,
   cultivator,
   displayResources,
-  tasks,
   processing,
   actions,
   onSettlementConfirm,
@@ -239,6 +237,24 @@ export function DungeonViewRenderer({
     );
   }
 
+  if (viewState.type === 'battle_preparation' && viewState.state.encounter) {
+    return (
+      <DungeonSceneScreen
+        descriptor={resolveDungeonRunSceneDescriptor(
+          'battle_preparation',
+          viewState.state,
+        )}
+      >
+        <BattlePreparation
+          encounter={viewState.state.encounter}
+          processing={processing}
+          onBegin={actions.beginBattle}
+          onQuit={actions.quitDungeon}
+        />
+      </DungeonSceneScreen>
+    );
+  }
+
   if (viewState.type === 'in_battle' && cultivator) {
     return (
       <DungeonSceneScreen
@@ -257,41 +273,19 @@ export function DungeonViewRenderer({
     );
   }
 
-  if (viewState.type === 'battle_preparation' && cultivator) {
-    return (
-      <DungeonSceneScreen
-        descriptor={resolveDungeonRunSceneDescriptor(
-          'battle_preparation',
-          viewState.state,
-        )}
-      >
-        <div className="pb-28">
-          <DungeonRunPanel
-            state={viewState.state}
-            cultivator={cultivator}
-            displayResources={displayResources}
-            onQuit={actions.quitDungeon}
-          />
-          <BattlePreparation
-            battleId={viewState.state.activeBattleId!}
-            player={cultivator}
-            onStart={actions.startBattle}
-            onAbandon={actions.abandonBattle}
-          />
-        </div>
-      </DungeonSceneScreen>
-    );
-  }
-
   if (viewState.type === 'settlement') {
     return (
       <DungeonSceneScreen
-        descriptor={resolveDungeonSceneDescriptor('settlement')}
+        descriptor={{
+          ...resolveDungeonSceneDescriptor('settlement'),
+          ...(viewState.mapNodeId === TIANLING_MAP_NODE_ID ? { sceneLabel: '天灵秘境' } : {}),
+        }}
       >
         <DungeonSettlement
           settlement={viewState.settlement}
           realGains={viewState.realGains}
           onConfirm={onSettlementConfirm}
+          confirmLabel={viewState.mapNodeId === TIANLING_MAP_NODE_ID ? '返回天灵秘境' : undefined}
         />
       </DungeonSceneScreen>
     );
@@ -353,7 +347,7 @@ export function DungeonViewRenderer({
             </h2>
             <p className="text-ink-secondary leading-7">
               {viewState.state.statusReason ||
-                '当前副本状态可恢复，请选择后续处理方式。'}
+                '本次探索尚可处理，请选择下方操作。'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -382,6 +376,7 @@ export function DungeonViewRenderer({
         )}
       >
         <DungeonExploring
+          key={`${viewState.state.runId}:${viewState.state.currentRound}`}
           state={viewState.state}
           lastRound={viewState.lastRound}
           cultivator={cultivator}
@@ -398,9 +393,6 @@ export function DungeonViewRenderer({
     const selectedNode = viewState.preSelectedNodeId
       ? getMapNode(viewState.preSelectedNodeId)
       : null;
-    const firstDungeonTask = tasks.find(
-      (task) => task.definitionId === 'tutorial_first_dungeon',
-    );
     const selectedNodeRealm =
       selectedNode && 'realm_requirement' in selectedNode
         ? selectedNode.realm_requirement
@@ -409,19 +401,16 @@ export function DungeonViewRenderer({
       cultivator &&
       selectedNodeRealm &&
       !canChallengeDungeonRealm(cultivator.realm, selectedNodeRealm)
-        ? `当前境界${cultivator.realm}不可挑战${selectedNodeRealm}副本，请先提升大境界。`
+        ? `当前为${cultivator.realm}，尚不能挑战要求${selectedNodeRealm}的秘境。`
         : null;
     const readiness =
       cultivator && displayResources
-        ? evaluateNoviceReadiness({
-            cultivator,
+        ? dungeonReadiness({
+            realm: cultivator.realm,
             selectedNodeRealm,
             hp: displayResources.hp,
             mp: displayResources.mp,
-            isFirstDungeonTutorialActive: Boolean(
-              firstDungeonTask && !firstDungeonTask.snapshot.isCompleted,
-            ),
-            hasRecoveryPill: null,
+            firstVisit: false,
           })
         : null;
 

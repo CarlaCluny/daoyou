@@ -25,7 +25,12 @@ import {
 import { and, asc, eq, isNull, lt, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { ensureNpcSettings } from './NpcAdminService';
-import { planNpcEconomyAction, runNpcEconomyAction } from './NpcEconomyActions';
+import { planNpcBuildInitialization } from './NpcBuildActions';
+import {
+  planNpcEconomyAction,
+  planNpcRankingRecovery,
+  runNpcEconomyAction,
+} from './NpcEconomyActions';
 import {
   planNpcGameplayAction,
   runNpcGameplayAction,
@@ -72,8 +77,12 @@ async function planAction(
 ): Promise<NpcActionPlan | null> {
   const ongoing = await planNpcGameplayAction(actor, 'continue');
   if (ongoing) return ongoing;
+  const rankingRecovery = await planNpcRankingRecovery(actor);
+  if (rankingRecovery) return rankingRecovery;
   const mail = await planNpcEconomyAction(actor, 'mail');
   if (mail) return mail;
+  const build = await planNpcBuildInitialization(actor);
+  if (build) return build;
   if (settings.explorationEnabled) {
     const yieldPlan = await planNpcGameplayAction(actor, 'yield');
     if (yieldPlan) return yieldPlan;
@@ -272,16 +281,14 @@ async function tick(lease: RedisLeaseContext) {
       fresh = NpcSettingsSchema.parse(setting.config);
     if (!npcBudgetAllows(fresh, counters, immutable.kind)) return false;
     lease.assertHeld();
-    await tx
-      .insert(npcActionLogs)
-      .values({
-        id: actionId,
-        actorId: row.id,
-        kind: immutable.kind,
-        plan: immutable,
-        status: 'running',
-        summary: immutable.summary,
-      });
+    await tx.insert(npcActionLogs).values({
+      id: actionId,
+      actorId: row.id,
+      kind: immutable.kind,
+      plan: immutable,
+      status: 'running',
+      summary: immutable.summary,
+    });
     await tx
       .update(npcActors)
       .set({
@@ -302,9 +309,11 @@ async function tick(lease: RedisLeaseContext) {
   if (!reserved) return { success: true, processed: 0, skipped: true };
   try {
     lease.assertHeld();
-    const result = ['mail', 'auction', 'ranking'].includes(immutable.kind)
+    const result = ['mail', 'auction', 'ranking', 'ranking_recover'].includes(
+      immutable.kind,
+    )
       ? await runNpcEconomyAction(current, immutable, actionId)
-      : await runNpcGameplayAction(current, immutable);
+      : await runNpcGameplayAction(current, immutable, actionId);
     await finish(current.id, actionId, result.summary, false, next);
   } catch (error) {
     console.error('[npc] action result uncertain', {

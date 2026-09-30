@@ -1,5 +1,8 @@
+import { ItemSlot } from '@app/components/feature/items/ItemSlot';
+import { rewardDisplayItem } from '@shared/contracts/adminRewards';
 import { AdminButton } from '../_components/AdminButton';
 import { ItemLibraryPicker } from '../_components/ItemLibraryPicker';
+import { RewardItemPicker } from '../_components/RewardItemPicker';
 
 import {
   SECRET_REALM_ATTRIBUTE_LABELS,
@@ -12,7 +15,8 @@ const labels: Record<RealmReward['type'], string> = {
   cultivation_exp: '修为',
   reputation: '声望',
   attribute: '基础属性',
-  item: '道具库奖励',
+  item: '历史道具库奖励',
+  inventory_v1: '道装与道具',
 };
 const attributes = SECRET_REALM_ATTRIBUTE_LABELS;
 const caps = {
@@ -23,12 +27,22 @@ const caps = {
   reputation: 1_000_000,
   attribute: 1_000,
   item: 100,
+  inventory_v1: 99,
 };
 function realmRewardLabel(reward: RealmReward) {
+  if (reward.type === 'inventory_v1')
+    return rewardDisplayItem(reward.inventory).name;
   return reward.type === 'attribute'
     ? attributes[reward.attribute]
     : labels[reward.type];
 }
+function rewardCap(reward: RealmReward) {
+  return reward.type === 'inventory_v1' &&
+    reward.inventory.definitionId === 'equipment.v6'
+    ? 1
+    : caps[reward.type];
+}
+
 export function RealmRewardsEditor({
   value,
   onChange,
@@ -71,6 +85,7 @@ export function RealmRewardsEditor({
               disabled={disabled}
               onChange={(e) => {
                 const type = e.target.value as RealmReward['type'];
+                if (type === 'inventory_v1') return;
                 update(
                   index,
                   type === 'item'
@@ -81,13 +96,38 @@ export function RealmRewardsEditor({
                 );
               }}
             >
-              {Object.entries(labels).map(([type, label]) => (
-                <option key={type} value={type}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(labels)
+                .filter(
+                  ([type]) => type !== 'inventory_v1' || reward.type === type,
+                )
+                .map(([type, label]) => (
+                  <option key={type} value={type}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </label>
+          {reward.type === 'inventory_v1' && (
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="grid w-24 shrink-0">
+                <ItemSlot
+                  item={rewardDisplayItem(reward.inventory)}
+                  quantityLabel="奖励"
+                />
+              </div>
+              <RewardItemPicker
+                label="更换道具"
+                disabled={disabled}
+                onSelect={(inventory) =>
+                  update(index, {
+                    type: 'inventory_v1',
+                    inventory,
+                    quantity: inventory.quantity,
+                  })
+                }
+              />
+            </div>
+          )}
           {reward.type === 'attribute' && (
             <label className="block space-y-2">
               <span>属性</span>
@@ -116,7 +156,8 @@ export function RealmRewardsEditor({
               onChange={(itemId) => update(index, { ...reward, itemId })}
               disabled={disabled}
               includeMaterials
-              label="装备、丹药或材料"
+              defaultType="material"
+              label="历史道具（原配置保留；新增道装请使用下方道具选择）"
               triggerLabel="选择道具"
             />
           )}
@@ -127,22 +168,36 @@ export function RealmRewardsEditor({
               type="number"
               inputMode="numeric"
               min={1}
-              max={caps[reward.type]}
+              max={rewardCap(reward)}
               step={1}
               value={Number.isNaN(reward.quantity) ? '' : reward.quantity}
-              disabled={disabled}
-              onChange={(e) =>
-                update(index, {
-                  ...reward,
-                  quantity:
-                    e.target.value === '' ? NaN : Number(e.target.value),
-                })
+              disabled={
+                disabled ||
+                (reward.type === 'inventory_v1' &&
+                  reward.inventory.definitionId === 'equipment.v6')
               }
+              onChange={(e) => {
+                const quantity =
+                  e.target.value === '' ? NaN : Number(e.target.value);
+                update(
+                  index,
+                  reward.type === 'inventory_v1'
+                    ? {
+                        ...reward,
+                        quantity,
+                        inventory: { ...reward.inventory, quantity },
+                      }
+                    : { ...reward, quantity },
+                );
+              }}
             />
           </label>
           <p className="text-ink-secondary text-sm">
-            单项上限：{caps[reward.type].toLocaleString()}
-            {reward.type === 'item' ? '（法宝最多 10 件）' : ''}
+            单项上限：{rewardCap(reward).toLocaleString()}
+            {reward.type === 'inventory_v1' &&
+            reward.inventory.definitionId === 'equipment.v6'
+              ? '（道装每项 1 件）'
+              : ''}
           </p>
           {reward.type === 'qi' && (
             <p className="text-ink-secondary text-sm">
@@ -164,14 +219,26 @@ export function RealmRewardsEditor({
       {value.length === 0 && (
         <p role="status">尚未配置奖励，请至少添加一项。</p>
       )}
-      <AdminButton
-        disabled={disabled || value.length >= 20}
-        onClick={() =>
-          onChange([...value, { type: 'spirit_stones', quantity: 100 }])
-        }
-      >
-        ＋ 添加奖励（{value.length}/20）
-      </AdminButton>
+      <div className="flex flex-wrap gap-3">
+        <RewardItemPicker
+          label="＋ 添加道装或道具"
+          disabled={disabled || value.length >= 20}
+          onSelect={(inventory) =>
+            onChange([
+              ...value,
+              { type: 'inventory_v1', inventory, quantity: inventory.quantity },
+            ])
+          }
+        />
+        <AdminButton
+          disabled={disabled || value.length >= 20}
+          onClick={() =>
+            onChange([...value, { type: 'spirit_stones', quantity: 100 }])
+          }
+        >
+          ＋ 添加数值奖励（{value.length}/20）
+        </AdminButton>
+      </div>
     </div>
   );
 }

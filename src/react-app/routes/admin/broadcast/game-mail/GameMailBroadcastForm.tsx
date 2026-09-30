@@ -30,7 +30,11 @@ interface GameMailBroadcastResult {
   sampleRecipients?: Array<{ recipientKey: string }>;
 }
 
-export function GameMailBroadcastForm() {
+export function GameMailBroadcastForm({
+  onBusyChange,
+}: {
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const { pushToast } = useInkUI();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -46,6 +50,9 @@ export function GameMailBroadcastForm() {
     null,
   );
   const submitting = useRef(false);
+  const operation = useRef<{ signature: string; requestId: string } | null>(
+    null,
+  );
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
   const [realmMin, setRealmMin] = useState('');
@@ -110,25 +117,34 @@ export function GameMailBroadcastForm() {
 
     submitting.current = true;
     setLoading(true);
+    onBusyChange?.(true);
     try {
+      const body = {
+        templateId: templateId || undefined,
+        title: title.trim() || undefined,
+        content: content.trim() || undefined,
+        rewardSelections: parsedRewardSelections,
+        payload,
+        filters: {
+          targetCultivatorId:
+            recipientMode === 'single' ? targetPlayer?.id : undefined,
+          cultivatorCreatedFrom: createdFrom || undefined,
+          cultivatorCreatedTo: createdTo || undefined,
+          realmMin: realmMin || undefined,
+          realmMax: realmMax || undefined,
+        },
+        dryRun,
+      };
+      const signature = JSON.stringify(body);
+      if (!dryRun && operation.current?.signature !== signature) {
+        operation.current = { signature, requestId: crypto.randomUUID() };
+      }
       const response = await fetch('/api/admin/broadcast/game-mail', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          templateId: templateId || undefined,
-          title: title.trim() || undefined,
-          content: content.trim() || undefined,
-          rewardSelections: parsedRewardSelections,
-          payload,
-          filters: {
-            targetCultivatorId:
-              recipientMode === 'single' ? targetPlayer?.id : undefined,
-            cultivatorCreatedFrom: createdFrom || undefined,
-            cultivatorCreatedTo: createdTo || undefined,
-            realmMin: realmMin || undefined,
-            realmMax: realmMax || undefined,
-          },
-          dryRun,
+          ...body,
+          ...(!dryRun ? { requestId: operation.current?.requestId } : {}),
         }),
       });
 
@@ -137,6 +153,7 @@ export function GameMailBroadcastForm() {
         throw new Error(data.error ?? '游戏邮件群发失败');
       }
 
+      if (!dryRun) operation.current = null;
       setResult(data);
       pushToast({
         message: dryRun
@@ -154,6 +171,7 @@ export function GameMailBroadcastForm() {
     } finally {
       submitting.current = false;
       setLoading(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -285,7 +303,7 @@ export function GameMailBroadcastForm() {
 
       <AdminSection
         title="附件奖励"
-        description="可选模板 + 人群筛选。奖励支持灵石、声望、宗门贡献与道具库已发布道具，留空时发送纯公告。"
+        description="可选模板 + 人群筛选。奖励支持灵石、声望、宗门贡献与V6 道装、丹药与材料，留空时发送纯公告。"
       >
         <RewardSelectionEditor
           value={rewardSelections}

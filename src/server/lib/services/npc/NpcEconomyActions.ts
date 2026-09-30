@@ -5,13 +5,13 @@ import {
 } from '@server/lib/drizzle/db';
 import {
   cultivators,
+  inventoryItems,
   mails,
-  materials,
   sectMemberships,
 } from '@server/lib/drizzle/schema';
 import {
-  checkDailyChallenges,
   getRankingList,
+  getRemainingChallenges,
 } from '@server/lib/redis/rankings';
 import { countActiveBySeller } from '@server/lib/repositories/auctionRepository';
 import { executeAuctionListCommand } from '@server/lib/services/AuctionApplicationService';
@@ -19,21 +19,29 @@ import {
   AuctionServiceError,
   clearAuctionListingsCache,
 } from '@server/lib/services/AuctionService';
+import {
+  CombatV6BuildError,
+  getSectCombatView,
+} from '@server/lib/services/combat-v6/CombatV6BuildService';
+import {
+  pendingRanking,
+  RankingV6Error,
+  runRankingChallenge,
+} from '@server/lib/services/combat-v6/CombatV6RankingService';
 import { playerCommandExecutor } from '@server/lib/services/CommandExecutors';
+import {
+  InventoryError,
+  inventoryItemOf,
+} from '@server/lib/services/InventoryService';
 import {
   claimCultivatorMail,
   PlayerMailCommandError,
 } from '@server/lib/services/PlayerMailApplicationService';
+import { AUCTION_MAX_UNIT_PRICE } from '@shared/config/auctionConfig';
 import {
-  RankingCommandError,
-  runRankingBattleCommand,
-} from '@server/lib/services/RankingApplicationService';
-import { isMysteryMaterialRow } from '@server/lib/services/materialMysteryGuard';
-import {
-  AUCTION_MAX_UNIT_PRICE,
-  getAuctionUnitPriceCap,
-  isAuctionListableQuality,
-} from '@shared/config/auctionConfig';
+  auctionBlockReason,
+  auctionItemPriceCap,
+} from '@shared/contracts/auction';
 import type {
   NpcActionPlan,
   NpcActionResult,
@@ -43,13 +51,10 @@ import {
   BASE_PRICES,
   TYPE_MULTIPLIERS,
 } from '@shared/engine/material/creation/config';
-import {
-  QUALITY_VALUES,
-  REALM_VALUES,
-  type MaterialType,
-  type Quality,
-} from '@shared/types/constants';
-import { and, asc, eq, gt, inArray } from 'drizzle-orm';
+import type { InventoryItem } from '@shared/inventory';
+import { MaterialFactsSchema } from '@shared/items/definitions/materials';
+import { REALM_VALUES, type MaterialType } from '@shared/types/constants';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 
 const NPC_ACTIVE_LISTING_LIMIT = 2;
@@ -59,6 +64,7 @@ const MailPlanSchema = z.object({ mailId: z.uuid() }).strict();
 const AuctionPlanSchema = z
   .object({
     itemId: z.uuid(),
+    revision: z.number().int().nonnegative(),
     quantity: z.number().int().min(1).max(NPC_LISTING_QUANTITY_LIMIT),
     price: z.number().int().min(1).max(AUCTION_MAX_UNIT_PRICE),
   })
@@ -67,10 +73,9 @@ const RankingPlanSchema = z
   .object({
     realm: z.enum(REALM_VALUES),
     targetId: z.uuid().nullable(),
+    requestId: z.uuid().optional(),
   })
   .strict();
-
-type MaterialRow = typeof materials.$inferSelect;
 
 async function readActor(
   actor: NpcIdentity,
@@ -91,20 +96,14 @@ async function readActor(
   return { name: row.name, realm: z.enum(REALM_VALUES).parse(row.realm) };
 }
 
-function listableQuantity(material: MaterialRow): number {
-  if (
-    !Number.isSafeInteger(material.quantity) ||
-    material.quantity < 1 ||
-    !NPC_MATERIAL_TYPES.includes(material.type) ||
-    !QUALITY_VALUES.includes(material.rank as Quality) ||
-    !isAuctionListableQuality(material.rank as Quality) ||
-    isMysteryMaterialRow(material)
-  )
-    return 0;
-  // A unique earned drop may be sold; larger stacks retain one for future use.
+function listableQuantity(item: InventoryItem): number {
+  if (item.definitionId !== 'material.v1' || auctionBlockReason(item)) return 0;
+  const material = MaterialFactsSchema.parse(item.instanceData);
+  if (!NPC_MATERIAL_TYPES.includes(material.type)) return 0;
+  // Sell only earned material instances; retain one from larger stacks.
   return Math.min(
     NPC_LISTING_QUANTITY_LIMIT,
-    material.quantity === 1 ? 1 : material.quantity - 1,
+    item.quantity === 1 ? 1 : item.quantity - 1,
   );
 }
 
@@ -164,44 +163,66 @@ async function planAuction(actor: NpcIdentity): Promise<NpcActionPlan | null> {
     return null;
   const owned = await db
     .select()
-    .from(materials)
+    .from(inventoryItems)
     .where(
       and(
-        eq(materials.cultivatorId, actor.cultivatorId),
-        gt(materials.quantity, 0),
-        inArray(materials.rank, QUALITY_VALUES.slice(2)),
-        inArray(materials.type, NPC_MATERIAL_TYPES),
+        eq(inventoryItems.cultivatorId, actor.cultivatorId),
+        eq(inventoryItems.definitionId, 'material.v1'),
+        eq(inventoryItems.location, 'bag'),
+        gt(inventoryItems.quantity, 0),
       ),
     )
-    .orderBy(asc(materials.createdAt), asc(materials.id))
+    .orderBy(asc(inventoryItems.createdAt), asc(inventoryItems.id))
     .limit(40);
-  const material = owned.find((row) => listableQuantity(row) > 0);
-  if (!material) return null;
-  const quantity = listableQuantity(material);
+  const item = owned
+    .map(inventoryItemOf)
+    .find((row) => listableQuantity(row) > 0);
+  if (!item) return null;
+  const material = MaterialFactsSchema.parse(item.instanceData);
+  const quantity = listableQuantity(item);
   const anchor =
-    BASE_PRICES[material.rank as Quality] *
+    BASE_PRICES[material.rank] *
     TYPE_MULTIPLIERS[material.type as MaterialType];
-  // The immutable plan fixes this quote before the action is dispatched.
   const price = Math.min(
-    getAuctionUnitPriceCap(material.rank as Quality),
+    auctionItemPriceCap(item),
     Math.max(1, Math.floor(anchor * (1 + Math.random() * 0.1))),
   );
   return {
     kind: 'auction',
     summary: `寄售${material.name} ×${quantity}`,
-    payload: { itemId: material.id, quantity, price },
+    payload: { itemId: item.id, revision: item.revision, quantity, price },
   };
+}
+
+/** Only resume a server-owned pending request; never invent a fresh challenge. */
+export async function planNpcRankingRecovery(
+  actor: NpcIdentity,
+): Promise<NpcActionPlan | null> {
+  await readActor(actor);
+  const request = await pendingRanking(actor.cultivatorId);
+  return request
+    ? {
+        kind: 'ranking_recover',
+        summary: '恢复天骄榜挑战结算',
+        payload: { ...request },
+      }
+    : null;
 }
 
 async function planRanking(
   actor: NpcIdentity,
   realm: (typeof REALM_VALUES)[number],
 ): Promise<NpcActionPlan | null> {
+  const recovery = await planNpcRankingRecovery(actor);
+  if (recovery) return recovery;
+  // New battles require the same real initialized sect build as player battles.
+  if ((await getSectCombatView(actor.cultivatorId, db)).status !== 'active')
+    return null;
   const [limit, ranking] = await Promise.all([
-    checkDailyChallenges(actor.cultivatorId),
+    getRemainingChallenges(actor.cultivatorId),
     getRankingList(realm),
   ]);
-  if (!limit.success) return null;
+  if (limit <= 0) return null;
   if (ranking.length === 0) {
     return {
       kind: 'ranking',
@@ -307,17 +328,22 @@ async function runAuction(
               resourceChanges: [],
             };
           }
-          const [material] = await tx
+          const [row] = await tx
             .select()
-            .from(materials)
+            .from(inventoryItems)
             .where(
               and(
-                eq(materials.id, input.itemId),
-                eq(materials.cultivatorId, actor.cultivatorId),
+                eq(inventoryItems.id, input.itemId),
+                eq(inventoryItems.cultivatorId, actor.cultivatorId),
               ),
             )
             .limit(1);
-          if (!material || listableQuantity(material) < input.quantity) {
+          const item = row ? inventoryItemOf(row) : null;
+          if (
+            !item ||
+            item.revision !== input.revision ||
+            listableQuantity(item) < input.quantity
+          ) {
             return {
               result: {
                 summary: '材料余量已变化，暂缓上架',
@@ -327,10 +353,10 @@ async function runAuction(
             };
           }
           const listed = await executeAuctionListCommand({
-            userId: actor.userId,
+            requestId: actionId,
+            revision: input.revision,
             cultivatorId: actor.cultivatorId,
             cultivatorName: identity.name,
-            itemType: 'material',
             itemId: input.itemId,
             price: input.price,
             quantity: input.quantity,
@@ -339,7 +365,7 @@ async function runAuction(
           });
           return {
             result: {
-              summary: `已寄售${material.name} ×${input.quantity}`,
+              summary: `已寄售${MaterialFactsSchema.parse(item.instanceData).name} ×${input.quantity}`,
               detail: { listingId: listed.result.listingId, ...input },
             },
             resourceChanges: listed.resourceChanges,
@@ -349,10 +375,16 @@ async function runAuction(
     await clearAuctionListingsCache();
     return committed.result;
   } catch (error) {
-    if (error instanceof AuctionServiceError) {
+    if (
+      error instanceof AuctionServiceError ||
+      error instanceof InventoryError
+    ) {
       return {
         summary: `暂缓寄售：${error.message}`,
-        detail: { skipped: true, code: error.code },
+        detail: {
+          skipped: true,
+          ...(error instanceof AuctionServiceError ? { code: error.code } : {}),
+        },
       };
     }
     throw error;
@@ -362,41 +394,52 @@ async function runAuction(
 async function runRanking(
   actor: NpcIdentity,
   plan: NpcActionPlan,
+  actionId: string,
 ): Promise<NpcActionResult> {
   const input = RankingPlanSchema.parse(plan.payload);
+  if (plan.kind === 'ranking_recover') z.uuid().parse(input.requestId);
   const own = await readActor(actor);
-  if (own.realm !== input.realm || input.targetId === actor.cultivatorId) {
+  if (
+    (!input.requestId && own.realm !== input.realm) ||
+    input.targetId === actor.cultivatorId
+  ) {
     return { summary: '境界或对手已变化，稍后再战', detail: { skipped: true } };
   }
   try {
-    // This existing operation changes Redis before committing the battle record.
-    // The scheduler must not replay an uncertain ranking dispatch.
-    const committed = await runRankingBattleCommand({
-      ...actor,
+    const result = await runRankingChallenge(actor, {
+      requestId: input.requestId ?? actionId,
+      realm: input.realm,
       targetId: input.targetId,
-      rankingRealm: own.realm,
     });
-    const result = committed.result;
     if (result.type === 'direct_entry') {
       return {
         summary: '天骄榜暂无对手，已按规则入榜',
-        detail: { rank: result.rank, realm: own.realm },
+        detail: { rank: result.challengerRank, realm: own.realm },
       };
     }
-    const update = result.rankingUpdate;
     return {
-      summary: update.isWin ? '天骄榜挑战获胜' : '天骄榜挑战落败，继续修行',
+      summary:
+        result.outcome === 'victory'
+          ? '天骄榜挑战获胜'
+          : result.outcome === 'draw'
+            ? '天骄榜挑战平局'
+            : '天骄榜挑战落败，继续修行',
       detail: {
         targetId: input.targetId,
         realm: own.realm,
-        isWin: update.isWin,
-        rank: update.challengerRank,
-        remainingChallenges: update.remainingChallenges,
-        rankChangeType: update.rankChangeType,
+        outcome: result.outcome,
+        battleId: result.battleId,
+        rank: result.challengerRank,
+        remainingChallenges: result.remainingChallenges,
+        rankChangeType: result.change,
       },
     };
   } catch (error) {
-    if (error instanceof RankingCommandError) {
+    if (
+      error instanceof RankingV6Error ||
+      error instanceof CombatV6BuildError ||
+      error instanceof InventoryError
+    ) {
       return {
         summary: `暂缓挑战：${error.message}`,
         detail: { skipped: true },
@@ -415,6 +458,7 @@ export async function runNpcEconomyAction(
   await readActor(actor);
   if (plan.kind === 'mail') return runMail(actor, plan);
   if (plan.kind === 'auction') return runAuction(actor, plan, actionId);
-  if (plan.kind === 'ranking') return runRanking(actor, plan);
+  if (plan.kind === 'ranking' || plan.kind === 'ranking_recover')
+    return runRanking(actor, plan, actionId);
   throw new Error('不支持的人机经济行动');
 }

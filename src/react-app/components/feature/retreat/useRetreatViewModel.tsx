@@ -5,6 +5,7 @@ import {
 } from '@app/components/feature/cultivator/useQiActionConfirm';
 import {
   useCultivatorCondition,
+  useCultivatorCurrency,
   useCultivatorIdentity,
   useCultivatorProgress,
   usePlayerSession,
@@ -112,6 +113,7 @@ type RetreatRequestOutcome =
 export function useRetreatViewModel(): UseRetreatViewModelReturn {
   const profile = useCultivatorIdentity();
   const condition = useCultivatorCondition();
+  const currency = useCultivatorCurrency();
   const progress = useCultivatorProgress();
   const playerSession = usePlayerSession();
   const identity = profile.data?.cultivator;
@@ -148,8 +150,8 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
     error: taskError,
     reload: reloadTasks,
   } = useTaskList(cultivator?.id);
-  const actionInFlight = useRef(false);
   const [retreatYears, setRetreatYears] = useState('10');
+  const requestInFlight = useRef(false);
   const [retreatResult, setRetreatResult] = useState<RetreatResultData | null>(
     null,
   );
@@ -264,13 +266,16 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
       action: RetreatAction;
       years?: number;
     }): Promise<RetreatRequestOutcome> => {
-      if (actionInFlight.current) throw new Error('上一回修行尚在结算，请稍候。');
+      if (!cultivator) return { ok: true };
+      if (requestInFlight.current) throw new Error('上一回修行尚在结算，请稍候。');
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new Error('当前网络已断开，恢复连接后再尝试。');
       }
-      actionInFlight.current = true;
+      requestInFlight.current = true;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 240_000);
+      // Keep the key after a lost response, including across page reloads.
+      const storageKey = `retreat-request:${cultivator.id}:${body.action}:${body.years ?? 0}`;
       const cultivatorSnapshot = cultivator
         ? {
             name: cultivator.name,
@@ -286,11 +291,13 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
       setReincarnateContext(null);
 
       try {
+        const requestId = window.sessionStorage.getItem(storageKey) ?? crypto.randomUUID();
+        window.sessionStorage.setItem(storageKey, requestId);
         const response = await fetch('/api/cultivator/retreat', {
           method: 'POST',
           signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, requestId }),
         });
 
         if (!response.ok) {
@@ -306,6 +313,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
         await consumeRetreatStream(response, {
           cultivatorSnapshot,
           onResult: (result) => {
+            window.sessionStorage.removeItem(storageKey);
             setRetreatResult(result);
             setRetreatResultOpen(true);
             setRetreatResultStreaming(Boolean(result.storyType));
@@ -317,6 +325,13 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
           onStoryUpdate: setRetreatResult,
           onReincarnateContext: setReincarnateContext,
           onState: (state) => {
+            if (state.replayed) {
+              profile.invalidate();
+              condition.invalidate();
+              progress.invalidate();
+              currency.invalidate();
+              playerSession.invalidate();
+            }
             if (state.changes.length === 0) return;
             consumeChanges(state);
           },
@@ -332,19 +347,21 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
         return { ok: true };
       } catch (error) {
         if (error instanceof Error && (error.name === 'AbortError' || error instanceof TypeError)) {
-          error.message = '连接中断，结果暂未确认。请待角色数据刷新后，核对境界与修为再操作。';
+          throw new Error('连接中断，结果暂未确认。恢复连接后可重试同一次修行，系统会核对已有结果。', { cause: error });
         }
         throw error;
       } finally {
         clearTimeout(timeout);
-        await Promise.allSettled([profile.reload(), condition.reload(), progress.reload(),
-          playerSession.reload(), reloadTasks()]);
-        actionInFlight.current = false;
+        await Promise.allSettled([
+          profile.reload(), condition.reload(), progress.reload(),
+          currency.reload(), playerSession.reload(), reloadTasks(),
+        ]);
+        requestInFlight.current = false;
         setRetreatResultStreaming(false);
         setRetreatLoading(false);
       }
     },
-    [consumeChanges, cultivator, pushToast, profile, condition, progress, playerSession, reloadTasks],
+    [consumeChanges, cultivator, pushToast, profile, condition, progress, currency, playerSession, reloadTasks],
   );
 
   const handleRetreat = useCallback(async () => {
@@ -353,7 +370,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
     const parsedYears = Number(retreatYears || '0');
     if (!Number.isFinite(parsedYears) || parsedYears <= 0) {
       pushToast({
-        message: '闭关年限似乎不对哦，道友请三思而行',
+        message: '请输入大于 0 的闭关年限。',
         tone: 'warning',
       });
       return;

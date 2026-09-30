@@ -177,7 +177,7 @@ export function ItemLibraryPicker({
   const currentSelected = value ? selected : null;
   const currentLabel = currentSelected
     ? getItemLibraryItemLabel(currentSelected)
-    : emptyLabel;
+    : value || emptyLabel;
   const canConfirm = Boolean(draftSelection);
   const showMaterialHint =
     isOpen &&
@@ -283,8 +283,6 @@ export function ItemLibraryPicker({
           />
           <InkSelect label="类型" value={type} onChange={handleTypeChange}>
             <option value="">全部类型</option>
-            <option value="consumable">消耗品</option>
-            <option value="artifact">法宝</option>
             <option value="material">材料</option>
           </InkSelect>
           <InkSelect

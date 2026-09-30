@@ -7,10 +7,6 @@ import {
   shutdownMessageInfrastructure,
 } from './server/lib/mq/domainEventRegistry';
 import {
-  startOnlineBattleRuntime,
-  stopOnlineBattleRuntime,
-} from './server/lib/services/onlineBattleRuntime';
-import {
   getSecretRealmMatcher,
   getSecretRealmMatcherHealth,
   stopSecretRealmMatcher,
@@ -19,8 +15,9 @@ import {
 registerRuntimeReadiness('secretRealmWorker', getSecretRealmMatcherHealth);
 getSecretRealmMatcher();
 await registerMessageInfrastructure();
-await startOnlineBattleRuntime();
-registerInternalCronJobs({ enabled: import.meta.env.PROD });
+registerInternalCronJobs({
+  enabled: import.meta.env.PROD && process.env.DISABLE_INTERNAL_CRON !== 'true',
+});
 
 let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals) {
@@ -28,7 +25,6 @@ async function shutdown(signal: NodeJS.Signals) {
   shuttingDown = true;
   console.info('[runtime] graceful shutdown started', { signal });
   stopSecretRealmMatcher();
-  await stopOnlineBattleRuntime();
   await shutdownMessageInfrastructure();
   process.exit(0);
 }
@@ -37,6 +33,7 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 process.once('SIGINT', () => void shutdown('SIGINT'));
 
 export default {
+  hostname: process.env.HOST,
   port: Number(process.env.PORT ?? 3000),
   fetch(request: Request, server: unknown) {
     return app.fetch(request, { server });

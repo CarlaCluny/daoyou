@@ -38,6 +38,17 @@ type History = {
   createdAt: string;
   actorUserId: string;
   restoredFrom: string | null;
+  restoreSupported?: boolean;
+  restoreBlockedReason?: string;
+};
+
+const equipmentSlotLabels: Record<string, string> = {
+  weapon: '法兵',
+  head: '冠盔',
+  armor: '法衣',
+  necklace: '项链',
+  belt: '腰带',
+  footwear: '靴履',
 };
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
@@ -375,9 +386,16 @@ export default function PowerTemplatesAdminPage() {
                   <p className="text-ink-secondary my-2 text-xs">
                     {new Date(entry.createdAt).toLocaleString()}
                   </p>
+                  {entry.restoreBlockedReason && (
+                    <p className="text-ink-secondary mb-3 text-xs">
+                      {entry.restoreBlockedReason}
+                    </p>
+                  )}
                   {entry.action === 'apply' && (
                     <AdminButton
-                      disabled={Boolean(busy)}
+                      disabled={
+                        Boolean(busy) || entry.restoreSupported === false
+                      }
                       pending={busy === entry.id}
                       onClick={() => {
                         if (
@@ -488,11 +506,7 @@ export default function PowerTemplatesAdminPage() {
                     <p className="text-ink-secondary mt-1">
                       {product.productType === 'gongfa'
                         ? '功法'
-                        : product.slot === 'weapon'
-                          ? '武器'
-                          : product.slot === 'armor'
-                            ? '护甲'
-                            : '饰品'}
+                        : (equipmentSlotLabels[product.slot ?? ''] ?? '道装')}
                     </p>
                   </li>
                 ))}

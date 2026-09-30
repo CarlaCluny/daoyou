@@ -39,6 +39,26 @@ describe('autonomous actor limits', () => {
     expect(npcBudgetAllows(s, empty, 'realm_start')).toBe(false);
     expect(npcBudgetAllows(s, empty, 'realm_continue')).toBe(true);
   });
+  it('recovers an already reserved rank challenge without admitting a new one', () => {
+    const settings = { ...config, rankingEnabled: false };
+    const spent = { ...empty, rankingsToday: settings.rankingChallengesPerDay };
+    expect(npcBudgetAllows(settings, spent, 'ranking')).toBe(false);
+    expect(npcBudgetAllows(settings, spent, 'ranking_recover')).toBe(true);
+    expect(
+      npcBudgetAllows(
+        { ...settings, enabled: false },
+        spent,
+        'ranking_recover',
+      ),
+    ).toBe(false);
+    expect(
+      npcBudgetAllows(
+        settings,
+        { ...spent, actionsToday: settings.actionsPerDay },
+        'ranking_recover',
+      ),
+    ).toBe(false);
+  });
   it('resets budgets at Shanghai midnight', () => {
     const before = new Date('2026-09-12T15:59:59Z'),
       after = new Date('2026-09-12T16:00:00Z');

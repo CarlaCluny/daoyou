@@ -9,22 +9,28 @@ import {
   renderTemplate,
 } from '@server/lib/admin/template';
 import { db, getExecutor } from '@server/lib/drizzle/db';
-import { adminMessageTemplates } from '@server/lib/drizzle/schema';
+import {
+  adminMessageTemplates,
+  mails,
+  systemMailCampaigns,
+} from '@server/lib/drizzle/schema';
 import { requireAdmin } from '@server/lib/hono/middleware';
 import type { AppEnv } from '@server/lib/hono/types';
-import { findPublishedItemLibraryForSelections } from '@server/lib/repositories/itemLibraryRepository';
 import {
   MailService,
   type MailAttachment,
 } from '@server/lib/services/MailService';
 import {
-  GameMailRewardSelectionsSchema,
-  ItemLibraryResolveError,
-  resolveItemLibrarySelections,
-  summarizeMailAttachments,
-} from '@shared/lib/itemLibrary';
+  RewardSelectionsSchema as GameMailRewardSelectionsSchema,
+  materializeRewardAttachments,
+  rewardAttachments,
+} from '@shared/contracts/adminRewards';
+import { SystemMailConditionsSchema } from '@shared/contracts/systemMail';
+import { summarizeMailAttachments } from '@shared/lib/itemLibrary';
 import { REALM_VALUES } from '@shared/types/constants';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { createHash, randomUUID } from 'node:crypto';
+
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -59,6 +65,7 @@ const EmailBroadcastSchema = z
 
 const GameMailBroadcastSchema = z
   .object({
+    requestId: z.uuid().optional(),
     templateId: z.string().uuid().optional(),
     title: z.string().trim().min(1).max(200).optional(),
     content: z.string().trim().min(1).max(10000).optional(),
@@ -141,7 +148,10 @@ router.post('/email', requireAdmin(), async (c) => {
   const recipients = resolvedRecipients.recipients.map(
     (item) => item.recipientKey,
   );
-  const batchSize = Number(process.env.ADMIN_BROADCAST_BATCH_SIZE ?? 20);
+  const batchSize = Math.min(
+    50,
+    Math.max(1, Number(process.env.ADMIN_BROADCAST_BATCH_SIZE) || 20),
+  );
 
   let sent = 0;
   let failed = 0;
@@ -241,58 +251,85 @@ router.post('/game-mail', requireAdmin(), async (c) => {
     }
   }
 
-  let attachments: MailAttachment[] = [];
-
-  try {
-    const itemLibraryEntries = await findPublishedItemLibraryForSelections(
-      parsed.data.rewardSelections,
-    );
-    attachments = resolveItemLibrarySelections(
-      parsed.data.rewardSelections,
-      itemLibraryEntries,
-    );
-  } catch (error) {
-    if (error instanceof ItemLibraryResolveError) {
-      return c.json({ error: error.message }, 400);
-    }
-
+  const requestId = parsed.data.requestId;
+  if (!requestId)
+    return c.json({ error: '请刷新后台后重试，以保证赠送不会重复提交' }, 400);
+  const attachments: MailAttachment[] = rewardAttachments(
+    parsed.data.rewardSelections,
+  );
+  if (resolvedRecipients.totalCount > 5000)
     return c.json(
-      {
-        error: error instanceof Error ? error.message : '道具库加载失败',
-      },
-      500,
+      { error: '一次定向赠送最多5000人，请使用系统邮件分批投递' },
+      400,
     );
-  }
-
-  const type = attachments.length > 0 ? 'reward' : 'system';
-  const rows = resolvedRecipients.recipients.map((recipient) => ({
-    cultivatorId: recipient.recipientKey,
-    title: finalTitle,
-    content: finalContent,
-    attachments,
-  }));
-
-  const batchSize = Number(process.env.ADMIN_BROADCAST_BATCH_SIZE ?? 500);
-  for (let i = 0; i < rows.length; i += batchSize) {
-    const batch = rows.slice(i, i + batchSize);
-    await db.transaction(async (tx) => {
-      for (const row of batch) {
-        await MailService.sendMail(
-          row.cultivatorId,
-          row.title,
-          row.content,
-          row.attachments,
-          type,
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify({ ...parsed.data, dryRun: false }))
+    .digest('hex');
+  const conditions = SystemMailConditionsSchema.parse({
+    targetCultivatorId: filters.targetCultivatorId,
+    createdBeforePublication: true,
+  });
+  const actorId = c.get('user')!.id;
+  const outcome = await db.transaction(async (tx) => {
+    const now = new Date();
+    const inserted = await tx
+      .insert(systemMailCampaigns)
+      .values({
+        id: requestId,
+        creationFingerprint: fingerprint,
+        createdBy: actorId,
+        title: finalTitle,
+        content: finalContent,
+        rewardSelections: parsed.data.rewardSelections,
+        conditions,
+        startsAt: now,
+        endsAt: new Date(now.getTime() + 1000),
+        publishedAt: now,
+        status: 'stopped',
+      })
+      .onConflictDoNothing({ target: systemMailCampaigns.id })
+      .returning({ id: systemMailCampaigns.id });
+    const [record] = await tx
+      .select()
+      .from(systemMailCampaigns)
+      .where(eq(systemMailCampaigns.id, requestId));
+    if (
+      !record ||
+      record.createdBy !== actorId ||
+      record.creationFingerprint !== fingerprint
+    )
+      return { conflict: true as const };
+    if (inserted.length) {
+      for (const recipient of resolvedRecipients.recipients) {
+        await MailService.sendCampaignRewardMail(
+          {
+            campaignId: requestId,
+            cultivatorId: recipient.recipientKey,
+            title: finalTitle,
+            content: finalContent,
+            attachments: materializeRewardAttachments(attachments, randomUUID),
+          },
           tx,
         );
       }
-    });
-  }
-
+    }
+    const [count] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(mails)
+      .where(eq(mails.systemMailCampaignId, requestId));
+    return {
+      conflict: false as const,
+      totalRecipients: count?.total ?? 0,
+      replayed: !inserted.length,
+    };
+  });
+  if (outcome.conflict)
+    return c.json({ error: '此请求已用于其他内容，请重新打开赠送窗口' }, 409);
   return c.json({
     success: true,
-    totalRecipients: rows.length,
-    mailType: type,
+    totalRecipients: outcome.totalRecipients,
+    replayed: outcome.replayed,
+    mailType: attachments.length ? 'reward' : 'system',
     rewardSummary: summarizeMailAttachments(attachments),
   });
 });

@@ -3,6 +3,7 @@ import { cultivators } from '@server/lib/drizzle/schema';
 import { findPublishedItemLibraryByItemIds } from '@server/lib/repositories/itemLibraryRepository';
 import { QI_OVERFLOW_MAX } from '@shared/config/qiSystem';
 import { TIANLING_PILL } from '@shared/config/secretRealmPill';
+import { materializeRewardItem } from '@shared/contracts/adminRewards';
 import {
   DEFAULT_SECRET_REALM_REWARDS,
   SECRET_REALM_ATTRIBUTE_LABELS,
@@ -14,11 +15,12 @@ import type {
   ResourceOperation,
   ResourceOperationResult,
 } from '@shared/engine/resource/types';
-import {
-  attachmentsToResourceOperations,
-  buildAttachmentFromItemLibraryEntry,
-} from '@shared/lib/itemLibrary';
+import { itemDefinition, type ItemGrant } from '@shared/inventory';
+import { consumableFactsOf } from '@shared/items/definitions/consumables';
+import type { Artifact, Consumable, Material } from '@shared/types/cultivator';
 import { and, eq } from 'drizzle-orm';
+import { grantInventory } from './InventoryService';
+import { legacyLibraryInventoryGrant } from './LegacyLibraryInventoryGrant';
 import { QiService } from './QiService';
 import { resourceEngine } from './resource/ResourceEngine';
 
@@ -34,31 +36,57 @@ export async function compileSecretRealmRewards(
     tx,
   );
   const operations: ResourceOperation[] = [];
+  const inventory: ItemGrant[] = [];
   const previews: SecretRealmRewardPreview[] = [];
   for (const reward of rewards) {
-    if (reward.type === 'item') {
+    if (reward.type === 'inventory_v1') {
+      // Every admitted run owns its equipment identity; retries reuse the persisted snapshot.
+      const grant = materializeRewardItem(reward.inventory, () =>
+        crypto.randomUUID(),
+      );
+      inventory.push(grant);
+      const definition = itemDefinition(grant.definitionId);
+      previews.push({
+        type: reward.type,
+        name:
+          (grant.instanceData && 'name' in grant.instanceData
+            ? grant.instanceData.name
+            : undefined) ?? definition.name,
+        quantity: grant.quantity,
+      });
+    } else if (reward.type === 'item') {
       const entry = entries.find((e) => e.itemId === reward.itemId);
       if (!entry) throw new Error('奖励道具不存在或已下架：' + reward.itemId);
       if (entry.type === 'artifact' && reward.quantity > 10)
         throw new Error('单项法宝奖励最多10件');
-      const attachment = buildAttachmentFromItemLibraryEntry(
-        entry,
-        reward.quantity,
-      );
-      operations.push(...attachmentsToResourceOperations([attachment]));
+      for (let remaining = reward.quantity; remaining > 0;) {
+        const count = Math.min(remaining, entry.type === 'artifact' ? 1 : 99);
+        const grant = legacyLibraryInventoryGrant(
+          {
+            itemId: entry.itemId,
+            type: entry.type,
+            payload: entry.payload,
+            createdAt: entry.createdAt,
+          },
+          count,
+        );
+        inventory.push(materializeRewardItem(grant, () => crypto.randomUUID()));
+        remaining -= count;
+      }
       previews.push({
         type: entry.type,
-        name: attachment.name,
+        name: entry.name,
         quantity: reward.quantity,
         description: entry.description ?? undefined,
       });
     } else if (reward.type === 'tianling_pill') {
-      operations.push({
-        type: 'consumable',
-        value: reward.quantity,
-        name: '天灵丹',
-        data: structuredClone(TIANLING_PILL),
-      });
+      for (let remaining = reward.quantity; remaining > 0; remaining -= 99) {
+        inventory.push({
+          definitionId: 'consumable.v1',
+          quantity: Math.min(99, remaining),
+          instanceData: consumableFactsOf(TIANLING_PILL),
+        });
+      }
       previews.push({
         type: reward.type,
         name: '天灵丹',
@@ -97,7 +125,7 @@ export async function compileSecretRealmRewards(
       });
     }
   }
-  return { rewards, operations, previews };
+  return { rewards, operations, inventory, previews };
 }
 
 // Called only under the existing dungeon/player command transaction and run guard.
@@ -119,9 +147,47 @@ export async function applySecretRealmGains(args: {
     )
     .for('update');
   if (!before) throw new Error('角色不存在或无权限');
-  const ordinary = args.gain.filter(
-    (r) => r.type !== 'qi' && r.type !== 'attribute',
-  );
+  const ordinary: ResourceOperation[] = [];
+  const inventory: ItemGrant[] = [];
+  for (const operation of args.gain) {
+    if (operation.type === 'qi' || operation.type === 'attribute') continue;
+    if (
+      operation.type === 'consumable' ||
+      operation.type === 'material' ||
+      operation.type === 'artifact'
+    ) {
+      const payload = operation.data as Consumable | Material | Artifact;
+      if (
+        !Number.isSafeInteger(operation.value) ||
+        operation.value < 1 ||
+        operation.value > 100
+      )
+        throw new Error('秘境物品奖励数量无效');
+      for (let remaining = operation.value; remaining > 0;) {
+        const count = Math.min(
+          remaining,
+          operation.type === 'artifact' ? 1 : 99,
+        );
+        const grant = legacyLibraryInventoryGrant(
+          {
+            itemId:
+              payload.id ??
+              payload.name ??
+              operation.name ??
+              'secret-realm-legacy',
+            type: operation.type,
+            payload,
+          },
+          count,
+        );
+        inventory.push(materializeRewardItem(grant, () => crypto.randomUUID()));
+        remaining -= count;
+      }
+      continue;
+    }
+    ordinary.push(operation);
+  }
+  await grantInventory(args.cultivatorId, inventory, args.tx);
   const result = await resourceEngine.applyInTransaction({
     ...args,
     gain: ordinary,
@@ -139,7 +205,8 @@ export async function applySecretRealmGains(args: {
         : 0,
     cultivation_exp: result.settlement!.cultivationProgress
       ? result.settlement!.cultivationProgress.cultivation_exp -
-        ((before.cultivation_progress as {cultivation_exp?:number}|null)?.cultivation_exp ?? 0)
+        ((before.cultivation_progress as { cultivation_exp?: number } | null)
+          ?.cultivation_exp ?? 0)
       : 0,
   };
   for (const operation of args.gain) {

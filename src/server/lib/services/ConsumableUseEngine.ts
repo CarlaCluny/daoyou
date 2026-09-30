@@ -1,9 +1,6 @@
-import {
-  getExecutor,
-  type DbExecutor,
-  type DbTransaction,
-} from '@server/lib/drizzle/db';
+import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db';
 import * as schema from '@server/lib/drizzle/schema';
+import { hasActiveDungeon } from '@server/lib/dungeon/occupancy';
 import { redis } from '@server/lib/redis';
 import { parseRedisJson } from '@server/lib/redis/json';
 import type { RedisLeaseContext } from '@server/lib/redis/lock';
@@ -28,43 +25,24 @@ import {
   isSpiritFruitConsumable,
   isTalismanConsumable,
 } from '@shared/lib/consumables';
+import { canUseDungeonRecoveryPill } from '@shared/lib/dungeon/rest';
 import { getAttributeLabel } from '@shared/lib/gameConceptDisplay';
 import { getTrackConfig } from '@shared/lib/trackConfigRegistry';
 import type { Consumable } from '@shared/types/cultivator';
 import { restoresPersonalQi } from '@shared/config/secretRealmPill';
 import { randomUUID } from 'crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import {
   AttributeResetService,
   withAttributeResetLock,
 } from './AttributeResetService';
+import { getBagConsumable as loadOwnedConsumable } from './BagConsumables';
 import {
   PillOperationExecutor,
   type PillCultivatorFacts,
 } from './PillOperationExecutor';
 import { QiService } from './QiService';
 import { SectMeridianResetService } from './SectMeridianResetService';
-import { mapConsumableRow } from './consumablePersistence';
-
-async function loadOwnedConsumable(
-  cultivatorId: string,
-  consumableId: string,
-  executor?: DbExecutor | DbTransaction,
-): Promise<Consumable | null> {
-  const q = executor ?? getExecutor();
-  const rows = await q
-    .select()
-    .from(schema.consumables)
-    .where(
-      and(
-        eq(schema.consumables.id, consumableId),
-        eq(schema.consumables.cultivatorId, cultivatorId),
-      ),
-    )
-    .limit(1);
-
-  return rows[0] ? mapConsumableRow(rows[0]) : null;
-}
 
 function describeTrackLevelUp(levelUp: {
   track: Parameters<typeof getTrackConfig>[0];
@@ -98,7 +76,11 @@ export const ConsumableUseEngine = {
     userId: string,
     cultivatorId: string,
     consumableId: string,
-    options: { tx?: DbTransaction; lease?: RedisLeaseContext } = {},
+    options: {
+      tx?: DbTransaction;
+      lease?: RedisLeaseContext;
+      quantity?: number;
+    } = {},
   ): Promise<{
     message: string;
     consumable: Consumable;
@@ -118,8 +100,35 @@ export const ConsumableUseEngine = {
     if (!consumable) {
       throw new Error('该消耗品不存在或已耗尽。');
     }
+    const quantity = options.quantity ?? 1;
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99)
+      throw new Error('使用数量无效');
+    if (quantity > consumable.quantity) throw new Error('随身消耗品数量不足');
+    if (quantity > 1 && !isPillConsumable(consumable))
+      throw new Error('仅丹药支持批量服用');
+    if (await hasActiveDungeon(cultivatorId)) {
+      const [run] = await getExecutor(options.tx)
+        .select({
+          activeBattleId: schema.dungeonRuns.activeBattleId,
+          status: schema.dungeonRuns.status,
+        })
+        .from(schema.dungeonRuns)
+        .where(
+          and(
+            eq(schema.dungeonRuns.cultivatorId, cultivatorId),
+            ne(schema.dungeonRuns.status, 'FINISHED'),
+          ),
+        )
+        .limit(1);
+      if (!run || !canUseDungeonRecoveryPill(run, consumable)) {
+        throw new Error(
+          '秘境休整期间仅可使用恢复气血或法力的丹药，战斗与结算期间不可使用',
+        );
+      }
+    }
 
     if (restoresPersonalQi(consumable)) {
+      if(quantity!==1) throw new Error('天灵丹每次只需服用一颗');
       if (!options.tx) throw new Error('天灵丹必须在玩家事务中服用');
       if (!isPillConsumable(consumable) || consumable.spec.consumeRules.scene !== 'out_of_battle_only') {
         throw new Error('该丹药不可在当前场景服用');
@@ -237,6 +246,10 @@ export const ConsumableUseEngine = {
       throw new Error('该消耗品缺少有效丹药或灵果 spec。');
     }
 
+    if (consumable.spec.operations.some((operation) => operation.type === 'gain_beast_cultivation')) {
+      throw new Error('请在灵兽页选择灵兽后喂养');
+    }
+
     const cultivator = await loadPlayerConsumableOperationFacts(
       userId,
       cultivatorId,
@@ -246,8 +259,20 @@ export const ConsumableUseEngine = {
       throw new Error('角色不存在或无权限操作。');
     }
 
-    const execution = PillOperationExecutor.execute(cultivator, consumable);
-    const nextCultivator = execution.cultivator;
+    let nextCultivator: PillCultivatorFacts = cultivator;
+    const trackLevelUps: ReturnType<
+      typeof PillOperationExecutor.execute
+    >['trackLevelUps'] = [];
+    const appliedEffects: string[] = [];
+    for (let index = 0; index < quantity; index++) {
+      const execution = PillOperationExecutor.execute(
+        nextCultivator,
+        consumable,
+      );
+      nextCultivator = execution.cultivator;
+      trackLevelUps.push(...execution.trackLevelUps);
+      appliedEffects.push(...execution.appliedEffects);
+    }
     const lifespanGain = Math.max(
       0,
       Math.floor(nextCultivator.lifespan) - Math.floor(cultivator.lifespan),
@@ -281,7 +306,13 @@ export const ConsumableUseEngine = {
         tx,
       );
 
-      await consumeConsumableById(userId, cultivatorId, consumableId, 1, tx);
+      await consumeConsumableById(
+        userId,
+        cultivatorId,
+        consumableId,
+        quantity,
+        tx,
+      );
     };
 
     if (options.tx) {
@@ -291,8 +322,8 @@ export const ConsumableUseEngine = {
     }
 
     const trackMessage =
-      execution.trackLevelUps.length > 0
-        ? ` ${execution.trackLevelUps.map(describeTrackLevelUp).join('，')}。`
+      trackLevelUps.length > 0
+        ? ` ${trackLevelUps.map(describeTrackLevelUp).join('，')}。`
         : '';
     const lifespanMessage =
       lifespanGain > 0 ? ` 寿元 +${lifespanGain} 年。` : '';
@@ -300,8 +331,8 @@ export const ConsumableUseEngine = {
 
     return {
       message: isSpiritFruit
-        ? `${consumable.name}已服下：${execution.appliedEffects.join('，')}。`
-        : `${consumable.name}已服下，药力已经入体。${lifespanMessage}${trackMessage}`.trim(),
+        ? `${consumable.name}已服下：${appliedEffects.join('，')}。`
+        : `${consumable.name}已服下${quantity > 1 ? ` ${quantity} 颗` : ''}，药力已经入体。${lifespanMessage}${trackMessage}`.trim(),
       consumable,
       profilePatch: {
         lifespan: nextCultivator.lifespan,

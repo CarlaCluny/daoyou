@@ -6,6 +6,7 @@ import {
   npcAdminAudit,
   npcWorldSettings,
 } from '@server/lib/drizzle/schema';
+import { getRealmStageUnallocatedAttributeBudget } from '@shared/config/realmProgression';
 import {
   DEFAULT_NPC_SETTINGS,
   NPC_MAX_ACTORS,
@@ -14,10 +15,6 @@ import {
   type NpcDashboard,
   type NpcSettings,
 } from '@shared/contracts/npcActors';
-import {
-  BASIC_SKILLS,
-  BASIC_TECHNIQUES,
-} from '@shared/engine/cultivator/creation/config';
 import {
   generateAttributes,
   generateSpiritualRoots,
@@ -131,13 +128,11 @@ export async function updateNpcSettings(
       )
       .returning({ id: npcWorldSettings.id });
     if (!updated) throw new NpcAdminError('配置已变化，请刷新后再保存', 409);
-    await tx
-      .insert(npcAdminAudit)
-      .values({
-        adminId,
-        action: 'settings',
-        details: { config: parsed, version },
-      });
+    await tx.insert(npcAdminAudit).values({
+      adminId,
+      action: 'settings',
+      details: { config: parsed, version },
+    });
   });
 }
 export async function updateNpcActor(
@@ -192,13 +187,11 @@ export async function updateNpcActor(
           : {}),
       })
       .where(eq(npcActors.id, id));
-    await tx
-      .insert(npcAdminAudit)
-      .values({
-        adminId,
-        action: enabled ? 'resume' : 'pause',
-        details: { actorId: id, previousActionId: actor.currentActionId },
-      });
+    await tx.insert(npcAdminAudit).values({
+      adminId,
+      action: enabled ? 'resume' : 'pause',
+      details: { actorId: id, previousActionId: actor.currentActionId },
+    });
   });
 }
 const surnames = [
@@ -299,7 +292,6 @@ export async function createNpcActors(
         50 + Math.floor(Math.random() * 40),
         [],
       );
-      const element = roots[0].element;
       const character: Cultivator = {
         name: await uniqueName(tx),
         gender: Math.random() < 0.5 ? '男' : '女',
@@ -311,13 +303,16 @@ export async function createNpcActors(
         personality,
         background: '访山寻道，随缘修行。',
         attributes: generateAttributes(),
+        unallocated_attribute_points: getRealmStageUnallocatedAttributeBudget(
+          '炼气',
+          '初期',
+        ),
+        playerRace: 'human',
         spiritual_roots: roots,
         pre_heaven_fates: (await FateEngine.generateCandidatePool()).slice(
           0,
           3,
         ),
-        cultivations: [BASIC_TECHNIQUES[element]()],
-        skills: structuredClone(BASIC_SKILLS[element]),
         inventory: { artifacts: [], consumables: [], materials: [] },
         equipped: { weapon: null, armor: null, accessory: null },
         spirit_stones: 0,
@@ -341,13 +336,11 @@ export async function createNpcActors(
         .returning({ id: npcActors.id });
       ids.push(actor.id);
     }
-    await tx
-      .insert(npcAdminAudit)
-      .values({
-        adminId,
-        action: 'create',
-        requestId,
-        details: { count, actorIds: ids },
-      });
+    await tx.insert(npcAdminAudit).values({
+      adminId,
+      action: 'create',
+      requestId,
+      details: { count, actorIds: ids },
+    });
   });
 }

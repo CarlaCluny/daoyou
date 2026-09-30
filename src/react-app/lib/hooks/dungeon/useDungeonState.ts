@@ -1,60 +1,71 @@
-import { DungeonState } from '@shared/lib/dungeon/types';
+import type { DungeonState } from '@shared/lib/dungeon/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Load the active run before allowing a new entrance; never turn a failed read into an empty run. */
-export function useDungeonState(hasCultivator: boolean) {
+export function useDungeonState(cultivatorId: string | undefined) {
   const [state, setState] = useState<DungeonState | null>(null);
-  const [loading, setLoading] = useState(hasCultivator);
+  const [loading, setLoading] = useState(!!cultivatorId);
   const [error, setError] = useState<string | null>(null);
-  const request = useRef<AbortController | null>(null);
+  const sequence = useRef(0);
+  const storageKey = `dungeon:last-run:${cultivatorId}`;
+  useEffect(() => {
+    if (cultivatorId && state?.runId)
+      sessionStorage.setItem(storageKey, state.runId);
+  }, [cultivatorId, state?.runId, storageKey]);
 
   const refresh = useCallback(async () => {
-    request.current?.abort();
-    if (!hasCultivator) {
-      setLoading(false);
-      setState(null);
-      setError(null);
-      return;
-    }
-    const controller = new AbortController();
-    request.current = controller;
+    if (!cultivatorId) return;
+    const request = ++sequence.current;
     setLoading(true);
-    setError(null);
-    const timeout = window.setTimeout(() => controller.abort(), 15000);
-    try {
-      const res = await fetch('/api/dungeon/state', {
-        signal: controller.signal,
-        cache: 'no-store',
-      });
+    async function read(runId?: string): Promise<DungeonState | null> {
+      const res = await fetch(
+        `/api/dungeon/state${runId ? `?runId=${encodeURIComponent(runId)}` : ''}`,
+        { signal: AbortSignal.timeout(15000), cache: 'no-store' },
+      );
+      if (res.status === 409 || res.status === 429)
+        throw new Error('探索仍在处理中，请稍后重新读取');
+      if (!res.ok) throw new Error('暂时无法读取探索结果，请重新读取');
       const data = await res.json();
-      if (!res.ok || data.error)
-        throw new Error(data.error || '获取副本状态失败');
-      if (request.current !== controller) return;
-      setState(data.state ?? null);
-    } catch (e) {
-      if (request.current !== controller) return;
+      if (data.error || !('state' in data))
+        throw new Error('探索状态读取失败，请重新读取');
+      return data.state;
+    }
+    try {
+      let next = await read();
+      const lastRun = sessionStorage.getItem(storageKey);
+      if (!next && lastRun) next = await read(lastRun);
+      if (request !== sequence.current) return;
+      setState(next);
+      setError(null);
+    } catch (reason) {
+      if (request !== sequence.current) return;
       setError(
-        controller.signal.aborted
-          ? '副本进度同步超时，请重试。'
-          : e instanceof Error
-            ? e.message
-            : '获取副本状态失败',
+        reason instanceof Error && reason.name !== 'SyntaxError'
+          ? reason.message
+          : '暂时无法读取探索结果，请重新读取',
       );
     } finally {
-      clearTimeout(timeout);
-      if (request.current === controller) setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
-  }, [hasCultivator]);
+  }, [cultivatorId, storageKey]);
 
   useEffect(() => {
-    // Synchronize the remote run when the character becomes available; block entry until it resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh();
+    const timer = setTimeout(() => void refresh(), 0);
+    const requests = sequence;
     return () => {
-      request.current?.abort();
-      request.current = null;
+      clearTimeout(timer);
+      requests.current++;
     };
   }, [refresh]);
 
-  return { state, setState, loading, error, refresh };
+  return {
+    state,
+    setState,
+    loading,
+    error,
+    refresh,
+    dismissSettlement: () => {
+      sessionStorage.removeItem(storageKey);
+      setState(null);
+    },
+  };
 }

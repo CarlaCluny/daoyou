@@ -1,3 +1,7 @@
+import {
+  RewardItemSchema,
+  rewardItemName,
+} from '@shared/contracts/adminRewards';
 import type { ResourceOperation } from '@shared/engine/resource/types';
 import { getGameConceptLabel } from '@shared/lib/gameConceptDisplay';
 import {
@@ -18,6 +22,13 @@ import {
 } from '@shared/types/consumable';
 import type { MailAttachment } from '@shared/types/mail';
 import { z } from 'zod';
+import { BeastTransferSchema } from '../contracts/beastTrade';
+import { MailInventoryGrantSchema } from '../contracts/mail';
+import {
+  INVENTORY_MATERIAL_TYPES,
+  MaterialFactsSchema,
+} from '../items/definitions/materials';
+import { seedFactsOf } from '../items/definitions/seeds';
 
 const ConditionStatusDurationSchema = z.union([
   z.object({
@@ -30,6 +41,12 @@ const ConditionStatusDurationSchema = z.union([
 ]);
 
 const ConditionOperationSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('gain_beast_cultivation'),
+      value: z.number().int().positive().max(112125),
+    })
+    .strict(),
   z.object({
     type: z.literal('restore_resource'),
     resource: z.enum(['hp', 'mp']),
@@ -85,6 +102,7 @@ const AlchemyMaterialPropertyVectorSchema = z.object({
 
 const PillSpecSchema = z.object({
   kind: z.literal('pill'),
+  specialEffect: z.literal('restore_qi_to_max').optional(),
   family: z.enum(PILL_FAMILY_VALUES),
   operations: z.array(ConditionOperationSchema),
   consumeRules: z.object({
@@ -166,6 +184,20 @@ export const ItemLibraryArtifactPayloadSchema = z.object({
 export const MAIL_SECT_CONTRIBUTION_MAX = 100_000_000;
 
 export const MailAttachmentSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('beast_v1'),
+    name: z.string().min(1),
+    quantity: z.literal(1),
+    beast: BeastTransferSchema,
+  }),
+  z
+    .object({
+      type: z.literal('inventory_v1'),
+      name: z.string().min(1),
+      quantity: z.number().int().positive(),
+      inventory: MailInventoryGrantSchema,
+    })
+    .strict(),
   z.object({
     type: z.literal('spirit_stones'),
     name: z.string().trim().min(1).max(100),
@@ -263,35 +295,34 @@ export const ItemLibraryEntrySchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-export const CreateItemLibraryEntrySchema = z.discriminatedUnion('type', [
-  z.object({
-    itemId: ItemLibraryItemIdSchema,
-    type: z.literal('material'),
-    status: ItemLibraryStatusSchema.default('published'),
-    payload: ItemLibraryMaterialPayloadSchema,
-    editorConfig: z.record(z.string(), z.unknown()).default({}),
+// Legacy entry/attachment schemas above are retained only for historical reads.
+export const CreateItemLibraryEntrySchema = z.object({
+  itemId: ItemLibraryItemIdSchema,
+  type: z.literal('material'),
+  status: ItemLibraryStatusSchema.default('published'),
+  payload: ItemLibraryMaterialPayloadSchema.superRefine((payload, ctx) => {
+    try {
+      if (payload.type === 'seed') seedFactsOf(payload);
+      else
+        MaterialFactsSchema.parse({
+          name: payload.name,
+          type: payload.type,
+          rank: payload.rank,
+          element: payload.element ?? null,
+          description: payload.description ?? '',
+        });
+    } catch {
+      ctx.addIssue({
+        code: 'custom',
+        message: '仅支持新版材料或具有完整生长事实的灵种',
+      });
+    }
   }),
-  z.object({
-    itemId: ItemLibraryItemIdSchema,
-    type: z.literal('consumable'),
-    status: ItemLibraryStatusSchema.default('published'),
-    payload: ItemLibraryConsumablePayloadSchema,
-    editorConfig: z.record(z.string(), z.unknown()).default({}),
-  }),
-  z.object({
-    itemId: ItemLibraryItemIdSchema,
-    type: z.literal('artifact'),
-    status: ItemLibraryStatusSchema.default('published'),
-    payload: ItemLibraryArtifactPayloadSchema,
-    editorConfig: ArtifactEditorConfigSchema,
-  }),
-]);
-
-export const UpdateItemLibraryEntrySchema = z.discriminatedUnion('type', [
-  CreateItemLibraryEntrySchema.options[0].omit({ itemId: true }),
-  CreateItemLibraryEntrySchema.options[1].omit({ itemId: true }),
-  CreateItemLibraryEntrySchema.options[2].omit({ itemId: true }),
-]);
+  editorConfig: z.record(z.string(), z.unknown()).default({}),
+});
+export const UpdateItemLibraryEntrySchema = CreateItemLibraryEntrySchema.omit({
+  itemId: true,
+});
 
 export const ItemLibraryListQuerySchema = z.object({
   status: ItemLibraryStatusSchema.optional(),
@@ -306,7 +337,7 @@ export const ItemLibraryListQuerySchema = z.object({
 
 export const ItemLibraryMaterialGenerateSchema = z.object({
   count: z.number().int().min(1).max(200),
-  materialType: z.enum(MATERIAL_TYPE_VALUES),
+  materialType: z.enum([...INVENTORY_MATERIAL_TYPES, 'seed']),
   quality: z.enum(QUALITY_VALUES),
   status: ItemLibraryStatusSchema.default('published'),
   seed: z.string().trim().min(1).max(120).optional(),
@@ -320,6 +351,9 @@ export const ItemLibrarySpiritSeedGenerateSchema = z.object({
 });
 
 export const ItemLibraryRewardSelectionSchema = z.discriminatedUnion('type', [
+  z
+    .object({ type: z.literal('inventory_v1'), inventory: RewardItemSchema })
+    .strict(),
   z.object({
     type: z.literal('spirit_stones'),
     quantity: z.number().int().min(1).max(100000000),
@@ -351,6 +385,14 @@ export const ItemLibraryRewardSelectionsSchema =
     { message: '宗门贡献奖励仅支持游戏邮件' },
   );
 
+export type ItemLibraryRewardSelection = z.infer<
+  typeof ItemLibraryRewardSelectionSchema
+>;
+
+function clonePlainData<T>(value: T): T {
+  return structuredClone(value);
+}
+
 export type ItemLibraryEntry = z.infer<typeof ItemLibraryEntrySchema>;
 export type ItemLibraryPayload =
   | z.infer<typeof ItemLibraryMaterialPayloadSchema>
@@ -364,9 +406,6 @@ export type CreateItemLibraryEntry = z.infer<
 export type UpdateItemLibraryEntry = z.infer<
   typeof UpdateItemLibraryEntrySchema
 >;
-export type ItemLibraryRewardSelection = z.infer<
-  typeof ItemLibraryRewardSelectionSchema
->;
 export type ItemLibraryListQuery = z.infer<typeof ItemLibraryListQuerySchema>;
 export type ItemLibraryMaterialGenerateInput = z.infer<
   typeof ItemLibraryMaterialGenerateSchema
@@ -375,22 +414,12 @@ export type ItemLibrarySpiritSeedGenerateInput = z.infer<
   typeof ItemLibrarySpiritSeedGenerateSchema
 >;
 
-function clonePlainData<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 export function parseItemLibraryEntry(input: unknown): ItemLibraryEntry {
   return ItemLibraryEntrySchema.parse(input);
 }
 
 export function parseItemLibraryEntries(input: unknown): ItemLibraryEntry[] {
   return z.array(ItemLibraryEntrySchema).parse(input);
-}
-
-export function parseItemLibraryRewardSelections(
-  input: unknown,
-): ItemLibraryRewardSelection[] {
-  return ItemLibraryRewardSelectionsSchema.parse(input);
 }
 
 export function parseMailAttachments(input: unknown): MailAttachment[] {
@@ -450,6 +479,13 @@ export function resolveItemLibrarySelections(
   const itemMap = new Map(entries.map((item) => [item.itemId, item]));
 
   return rewardSelections.map((selection) => {
+    if (selection.type === 'inventory_v1')
+      return {
+        type: 'inventory_v1',
+        name: rewardItemName(selection.inventory),
+        quantity: selection.inventory.quantity,
+        inventory: selection.inventory,
+      };
     if (selection.type === 'spirit_stones') {
       return {
         type: 'spirit_stones',
@@ -542,7 +578,5 @@ export function summarizeMailAttachment(attachment: MailAttachment): string {
 export function summarizeMailAttachments(
   attachments: MailAttachment[],
 ): string[] {
-  return attachments.map((attachment) =>
-    summarizeMailAttachment(clonePlainData(attachment)),
-  );
+  return attachments.map((attachment) => summarizeMailAttachment(attachment));
 }

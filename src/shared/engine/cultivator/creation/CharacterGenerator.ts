@@ -1,10 +1,6 @@
-import type {
-  CultivationTechnique,
-  Cultivator,
-  Skill,
-} from '@shared/types/cultivator';
+import { getRealmStageUnallocatedAttributeBudget } from '@shared/config/realmProgression';
 import { generateAiObject } from '@server/utils/aiClient';
-import { BASIC_SKILLS, BASIC_TECHNIQUES } from './config';
+import type { Cultivator } from '@shared/types/cultivator';
 import {
   getCharacterGenerationPrompt,
   getCharacterGenerationUserPrompt,
@@ -41,19 +37,6 @@ export class CharacterGenerator {
       data.element_preferences,
     );
 
-    // 确定主灵根（强度最高的）
-    const mainRoot = spiritual_roots.reduce((prev, current) =>
-      prev.strength > current.strength ? prev : current,
-    );
-
-    // 3. 分配功法与神通
-    // 功法：主灵根对应的基础功法
-    const cultivation = BASIC_TECHNIQUES[mainRoot.element]();
-    const cultivations: CultivationTechnique[] = [cultivation];
-
-    // 神通：主灵根对应的一攻一守
-    const skills: Skill[] = [...BASIC_SKILLS[mainRoot.element]];
-
     // 4. 其他基础数值
     const age = 14 + Math.floor(Math.random() * 6); // 14-20岁
     // 寿元：炼气期基础100，分数高加成
@@ -77,9 +60,10 @@ export class CharacterGenerator {
       lifespan,
 
       attributes,
+      unallocated_attribute_points: getRealmStageUnallocatedAttributeBudget(
+        '炼气', '初期',
+      ),
       spiritual_roots,
-      cultivations,
-      skills,
       status: 'active',
       spirit_stones: 0,
       pre_heaven_fates: [], // 后续流程生成

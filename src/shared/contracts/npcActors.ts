@@ -46,6 +46,7 @@ export const NpcActionKindSchema = z.enum([
   'mail',
   'auction',
   'ranking',
+  'ranking_recover',
   'sect_join',
   'rest',
 ]);

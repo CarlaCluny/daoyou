@@ -1,9 +1,9 @@
-import type { CultivatorCombatInput } from '@shared/engine/battle-v5/adapters/CultivatorCombatAdapter';
+import type { CombatV6TrainingPlayerInput } from '@shared/engine/combat-v6/encounter';
 import type { SecretRealmCombatProgress } from './SecretRealmCombat';
 
 type Task = {
   id: string;
-  player: CultivatorCombatInput;
+  player: CombatV6TrainingPlayerInput;
   seed: string;
   now: Date;
   resolve: (value: SecretRealmCombatProgress) => void;
@@ -36,7 +36,7 @@ export class SecretRealmMatcher {
   }
 
   match(
-    player: CultivatorCombatInput,
+    player: CombatV6TrainingPlayerInput,
     seed: string,
     now = new Date(),
   ): Promise<SecretRealmCombatProgress> {

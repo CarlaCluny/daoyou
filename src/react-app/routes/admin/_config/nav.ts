@@ -29,6 +29,11 @@ export const adminNavGroups: AdminNavGroup[] = [
         href: '/admin/power-templates',
       },
       {
+        title: '旧功法迁移',
+        description: '查看旧版功法兑换状态与异常记录',
+        href: '/admin/manual-migration',
+      },
+      {
         title: '账号管理',
         description: '查询账号与管理登录状态',
         href: '/admin/accounts',
@@ -104,7 +109,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       },
       {
         title: '道具库',
-        description: '可引用与发放的道具库',
+        description: '材料与灵种管理、自动生成配置',
         href: '/admin/item-library',
       },
       {
@@ -145,11 +150,6 @@ export const adminNavGroups: AdminNavGroup[] = [
         title: 'LLM 观测',
         description: '查看模型调用与使用量',
         href: '/admin/llm-metrics',
-      },
-      {
-        title: '对战模拟器',
-        description: '验证角色对战与数值样本',
-        href: '/admin/battle-simulator',
       },
     ],
   },

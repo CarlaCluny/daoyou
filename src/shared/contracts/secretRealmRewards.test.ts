@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { TIANLING_PILL } from '../config/secretRealmPill';
 import { hasClearedTianling } from '../config/secretRealms';
+import { consumableFactsOf } from '../items/definitions/consumables';
 import {
   DEFAULT_SECRET_REALM_REWARDS,
   SecretRealmRewardsSchema,
@@ -42,6 +44,32 @@ describe('秘境通关奖励配置', () => {
     expect(
       SecretRealmRewardsSchema.safeParse([
         { type: 'item', itemId: 'x', quantity: 1, data: {} },
+      ]).success,
+    ).toBe(false);
+  });
+  it('允许V6道具奖励并拒绝两个数量不一致', () => {
+    const inventory = {
+      definitionId: 'consumable.v1',
+      quantity: 2,
+      instanceData: consumableFactsOf(TIANLING_PILL),
+    };
+    expect(
+      SecretRealmRewardsSchema.safeParse([
+        { type: 'inventory_v1', inventory, quantity: 2 },
+      ]).success,
+    ).toBe(true);
+    expect(
+      SecretRealmRewardsSchema.safeParse([
+        { type: 'inventory_v1', inventory, quantity: 3 },
+      ]).success,
+    ).toBe(false);
+    expect(
+      SecretRealmRewardsSchema.safeParse([
+        {
+          type: 'inventory_v1',
+          inventory: { ...inventory, quantity: 100 },
+          quantity: 100,
+        },
       ]).success,
     ).toBe(false);
   });

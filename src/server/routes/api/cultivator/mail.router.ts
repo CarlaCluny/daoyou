@@ -1,3 +1,5 @@
+import { JournalRequestSchema } from '@shared/contracts/playerJournal';
+import { scheduleSystemMailObservation } from '@server/lib/services/SystemMailService';
 import {
   getExecutor,
   type DbExecutor,
@@ -7,9 +9,15 @@ import { mails } from '@server/lib/drizzle/schema';
 import {
   redisLockErrorResponse,
   requireActiveCultivatorRef,
+  validateJson,
+  getValidatedJson,
 } from '@server/lib/hono/middleware';
 import { jsonWithStatus } from '@server/lib/hono/response';
 import type { AppEnv } from '@server/lib/hono/types';
+import { BeastError } from '@server/lib/services/combat-v6/BeastMutationGuard';
+import { PlayerCommandIdempotencyError } from '@server/lib/services/CommandExecutors';
+import { InventoryError } from '@server/lib/services/InventoryService';
+import { publicMailAttachment } from '@server/lib/services/MailInventory';
 import type { MailAttachment } from '@server/lib/services/MailService';
 import {
   claimAllCultivatorMail,
@@ -21,30 +29,12 @@ import {
 } from '@server/lib/services/PlayerMailApplicationService';
 import { PlayerMailServiceError } from '@server/lib/services/PlayerMailService';
 import { toPlayerStateMutationResponse } from '@server/lib/services/ResourceMutationResponse';
-import { sanitizeMaterialForClient } from '@server/lib/services/materialDetailsPrivacy';
-import { MAX_PLAYER_ITEM_QUANTITY } from '@shared/config/itemQuantity';
-import type { Material } from '@shared/types/cultivator';
+import { SendMailSchema } from '@shared/contracts/mail';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 const MailIdSchema = z.object({ mailId: z.string() });
-const SendMailSchema = z.object({
-  recipientCultivatorId: z.string().uuid(),
-  content: z.string().trim().min(1).max(1000),
-  attachment: z
-    .object({
-      itemType: z.enum(['material', 'artifact', 'consumable']),
-      itemId: z.string().uuid(),
-      quantity: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_PLAYER_ITEM_QUANTITY)
-        .default(1),
-    })
-    .optional(),
-});
 
 async function countUnreadMail(
   cultivatorId: string,
@@ -62,6 +52,7 @@ const mailRouter = new Hono<AppEnv>();
 mailRouter.get('/', requireActiveCultivatorRef(), async (c) => {
   const ref = c.get('activeCultivatorRef');
   if (!ref) return c.json({ error: '当前没有活跃角色' }, 404);
+  scheduleSystemMailObservation(ref.cultivatorId, 'mailbox');
   const pageRaw = parseInt(c.req.query('page') || '1', 10);
   const pageSizeRaw = parseInt(c.req.query('pageSize') || '20', 10);
   const page = Number.isNaN(pageRaw) ? 1 : Math.max(1, pageRaw);
@@ -82,14 +73,7 @@ mailRouter.get('/', requireActiveCultivatorRef(), async (c) => {
         : [];
       return {
         ...mail,
-        attachments: attachments.map((attachment) =>
-          attachment.type === 'material' && attachment.data
-            ? {
-                ...attachment,
-                data: sanitizeMaterialForClient(attachment.data as Material),
-              }
-            : attachment,
-        ),
+        attachments: attachments.map(publicMailAttachment),
       };
     }),
     pagination: { page, pageSize, hasMore },
@@ -109,6 +93,7 @@ mailRouter.post('/send', requireActiveCultivatorRef(), async (c) => {
       },
       recipientCultivatorId: parsed.recipientCultivatorId,
       content: parsed.content,
+      requestId: parsed.requestId,
       attachment: parsed.attachment,
     });
     return c.json(toPlayerStateMutationResponse(committed));
@@ -118,6 +103,11 @@ mailRouter.post('/send', requireActiveCultivatorRef(), async (c) => {
     if (error instanceof z.ZodError) {
       return c.json({ error: '参数错误', details: error.issues }, 400);
     }
+    if (
+      error instanceof InventoryError ||
+      error instanceof PlayerCommandIdempotencyError
+    )
+      return c.json({ error: error.message }, 409);
     if (error instanceof PlayerMailServiceError) {
       return jsonWithStatus(c, { error: error.message }, error.status);
     }
@@ -141,6 +131,8 @@ mailRouter.post('/claim', requireActiveCultivatorRef(), async (c) => {
     });
     return c.json(toPlayerStateMutationResponse(committed));
   } catch (error) {
+    if (error instanceof BeastError)
+      return c.json({ error: error.message }, 409);
     const lockErrorResponse = redisLockErrorResponse(error);
     if (lockErrorResponse) return lockErrorResponse;
     if (error instanceof PlayerMailCommandError) {
@@ -150,12 +142,13 @@ mailRouter.post('/claim', requireActiveCultivatorRef(), async (c) => {
   }
 });
 
-mailRouter.post('/claim-all', requireActiveCultivatorRef(), async (c) => {
+mailRouter.post('/claim-all', requireActiveCultivatorRef(), validateJson(JournalRequestSchema), async (c) => {
   const user = c.get('user');
   const cultivator = c.get('activeCultivatorRef');
   if (!user || !cultivator) return c.json({ error: '未授权访问' }, 401);
   try {
     const committed = await claimAllCultivatorMail({
+      requestId: getValidatedJson<{ requestId: string }>(c).requestId,
       actor: {
         userId: user.id,
         cultivatorId: cultivator.cultivatorId,
@@ -163,11 +156,10 @@ mailRouter.post('/claim-all', requireActiveCultivatorRef(), async (c) => {
     });
     return c.json(toPlayerStateMutationResponse(committed));
   } catch (error) {
+    if (error instanceof BeastError)
+      return c.json({ error: error.message }, 409);
     const lockErrorResponse = redisLockErrorResponse(error);
     if (lockErrorResponse) return lockErrorResponse;
-    if (error instanceof PlayerMailCommandError) {
-      return c.json({ error: error.message }, error.status);
-    }
     throw error;
   }
 });

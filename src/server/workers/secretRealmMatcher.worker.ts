@@ -5,9 +5,9 @@ const worker = globalThis as unknown as {
  postMessage: (value: unknown) => void;
 };
 worker.onmessage = (event: MessageEvent) => {
-  const { id, player, seed, now } = event.data;
+  const { id, player, seed } = event.data;
   try {
-    const result = matchSecretRealmEncounters(player, seed, new Date(now));
+    const result = matchSecretRealmEncounters(player, seed);
     worker.postMessage({ id, ok: true, result });
   } catch (error) {
     worker.postMessage({

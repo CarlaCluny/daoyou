@@ -10,6 +10,9 @@ export function npcBudgetAllows(
 ): boolean {
   if (!settings.enabled || counters.actionsToday >= settings.actionsPerDay)
     return false;
+  // Finishing a previously reserved V6 challenge spends no new ranking quota.
+  // It still obeys the world switch and total action budget checked above.
+  if (kind === 'ranking_recover') return true;
   if (kind === 'auction')
     return (
       settings.auctionEnabled &&

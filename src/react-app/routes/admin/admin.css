@@ -1141,3 +1141,34 @@
 .admin-ui .admin-feature-body > div {
   min-width: 0;
 }
+
+/* V6 editors share the existing operations theme, including portalled dialogs. */
+.admin-ui.admin-modal {
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+}
+.admin-ui.admin-modal h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-ui.admin-modal :is(header, footer) {
+  border-color: var(--admin-border);
+}
+.admin-ui.admin-modal footer {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+@media (max-width: 599px) {
+  .admin-ui.admin-modal {
+    border-radius: 10px;
+    max-height: calc(100dvh - 24px);
+  }
+  .admin-ui.admin-modal > div {
+    max-height: calc(100dvh - 24px);
+  }
+  .admin-ui.admin-modal :is(header, footer) {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

@@ -281,6 +281,202 @@
       "when": 1789178530985,
       "tag": "0039_npc_actors",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1789178530986,
+      "tag": "0040_upstream_0034_flowery_squadron_sinister",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1789178530987,
+      "tag": "0041_upstream_0035_even_crusher_hogan",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1789178530988,
+      "tag": "0042_upstream_0036_unified_v6_replay",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1789178530989,
+      "tag": "0043_upstream_0037_v6_replay_history_metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1789178530990,
+      "tag": "0044_upstream_0038_v6_summoned_beasts",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1789178530991,
+      "tag": "0045_upstream_0039_inventory_v6",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1789178530992,
+      "tag": "0046_upstream_0040_inventory_slot_capacity",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1789178530993,
+      "tag": "0047_upstream_0041_inventory_stack_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1789178530994,
+      "tag": "0048_upstream_0042_v6_sect_depth",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1789178530995,
+      "tag": "0049_upstream_0043_manual-level-progression",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1789178530996,
+      "tag": "0050_upstream_0044_domain_ownership_cutover",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1789178530997,
+      "tag": "0051_upstream_0045_replay_protocol_cutover",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1789178530998,
+      "tag": "0052_upstream_0046_realm_attribute_level_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1789446143788,
+      "tag": "0053_upstream_0047_equipment_outside_bag",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1789465138319,
+      "tag": "0054_upstream_0048_competitive_replay_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1789533721588,
+      "tag": "0055_upstream_0049_manual_first_release",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1789641663428,
+      "tag": "0056_upstream_0050_wild_searches",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1789812205839,
+      "tag": "0057_upstream_0051_daily_divination",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1789819171928,
+      "tag": "0058_upstream_0052_tower_week_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1789833248784,
+      "tag": "0059_upstream_0053_beast_fusion",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1790156976107,
+      "tag": "0060_upstream_0054_admin_inventory_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1790173730799,
+      "tag": "0061_upstream_0055_system_mail_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1790175589827,
+      "tag": "0062_upstream_0056_cultivator_stories",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1790318696206,
+      "tag": "0063_upstream_0057_consumable_stack_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1790563497713,
+      "tag": "0064_upstream_0058_shocking_zaladane",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1790578141727,
+      "tag": "0065_upstream_0059_cloudy_ink",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1790763373538,
+      "tag": "0066_upstream_0060_player_journal",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1790763373539,
+      "tag": "0067_preserve_legacy_material_listings",
+      "breakpoints": true
     }
   ]
 }

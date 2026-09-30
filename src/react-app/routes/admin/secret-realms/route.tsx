@@ -1,5 +1,6 @@
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { AdminButton as InkButton } from '@app/routes/admin/_components/AdminButton';
+import { rewardDisplayItem } from '@shared/contracts/adminRewards';
 import {
   SecretRealmRewardsSchema,
   type SecretRealmReward as RealmReward,
@@ -251,7 +252,11 @@ export default function SecretRealmsAdminPage() {
                   realm.rewardPreviews ??
                   realm.rewards?.map((reward) => ({
                     name:
-                      reward.type === 'item' ? '道具奖励' : realm.rewardName,
+                      reward.type === 'inventory_v1'
+                        ? rewardDisplayItem(reward.inventory).name
+                        : reward.type === 'item'
+                          ? '道具奖励'
+                          : realm.rewardName,
                     quantity: reward.quantity,
                   })) ?? [{ name: realm.rewardName, quantity: 1 }]
                 ).map((reward, index) => (

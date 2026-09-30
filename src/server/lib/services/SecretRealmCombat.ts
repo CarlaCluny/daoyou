@@ -1,138 +1,180 @@
-import type { CultivatorCombatInput } from '@shared/engine/battle-v5/adapters/CultivatorCombatAdapter';
-import { getCultivatorDisplayAttributes } from '@shared/engine/battle-v5/adapters/CultivatorDisplayAdapter';
-import { SeededBattleRandomSource } from '@shared/engine/battle-v5/core/BattleRandom';
+import { automaticCommands } from '@shared/combat-v6/auto';
 import {
-  AttributeType,
-  ModifierType,
-} from '@shared/engine/battle-v5/core/types';
-import type { BattleUnitInitFragment } from '@shared/engine/battle-v5/setup/types';
-import {
-  EnemyGenerator,
-  type EnemyGenerationInput,
-} from '@shared/engine/enemyGenerator';
-import { executePersistentWorldBattle } from './BattleStateCoordinator';
+  carryDungeonBeastResources,
+  createDungeonHost,
+  DungeonHost,
+  type DungeonTemplate,
+} from '@shared/engine/combat-v6/dungeon/host';
+import type { CombatV6TrainingPlayerInput } from '@shared/engine/combat-v6/encounter';
+import { combatCharacterLevel } from '@shared/engine/combat-v6/projection/character-level';
 
 export interface SecretRealmEncounter {
-  input: EnemyGenerationInput;
+  level: number;
+  template: DungeonTemplate;
   attributeScale: number;
+  seed: number;
+  name: string;
 }
 export interface SecretRealmCombatProgress {
-  version: 1;
+  version: 2;
   encounters: SecretRealmEncounter[];
   defeatedRounds: number[];
 }
-const generator = new EnemyGenerator();
-export function createSecretRealmEnemy(encounter: SecretRealmEncounter) {
-  const enemy = generator.buildDraft(encounter.input).cultivator;
-  return enemy;
+function encounterSeed(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+  }
+  return hash >>> 0;
 }
 
-export function secretRealmBattleFragment(
+/** Reuse the same V6 host for admission simulation and the real persisted battle. */
+export function createSecretRealmHost(
+  player: CombatV6TrainingPlayerInput,
   encounter: SecretRealmEncounter,
-): BattleUnitInitFragment {
-  return {
-    modifiers: [
-      AttributeType.MAX_HP,
-      AttributeType.ATK,
-      AttributeType.MAGIC_ATK,
-      AttributeType.DEF,
-      AttributeType.MAGIC_DEF,
-    ].map((attrType) => ({
-      attrType,
-      type: ModifierType.MULTIPLY,
-      value: encounter.attributeScale,
-    })),
-  };
+  beastResources: Record<string, { hp: number; mp: number }> = {},
+) {
+  const original = createDungeonHost(
+    player,
+    encounter.level,
+    encounter.template,
+    encounter.seed,
+    'normal',
+  ).runtimeSnapshot();
+  const input = structuredClone(original.input);
+  input.units = carryDungeonBeastResources(
+    input.units,
+    original.playerId,
+    beastResources,
+  ).map((unit) => {
+    if (unit.side !== 1) return unit;
+    const attrs = { ...unit.attrs };
+    for (const key of [
+      'hp',
+      'maxHp',
+      'physicalAtk',
+      'magicAtk',
+      'physicalDef',
+      'magicDef',
+    ] as const) {
+      attrs[key] = Math.max(
+        1,
+        Math.round((attrs[key] ?? 0) * encounter.attributeScale),
+      );
+    }
+    return { ...unit, name: encounter.name, attrs };
+  });
+  return new DungeonHost({
+    version: original.version,
+    playerId: original.playerId,
+    input,
+  });
 }
 
-/** 使用真实装备/神通及连续战损预演；只持久化生成参数，不存战斗投影。 */
+/** Bounded seeded previews carry real character and beast losses across all three guards. */
 export function matchSecretRealmEncounters(
-  player: CultivatorCombatInput,
+  player: CombatV6TrainingPlayerInput,
   seed: string,
-  now = new Date(),
 ): SecretRealmCombatProgress {
-  let preview = player;
+  const preview = structuredClone(player);
+  if (!preview.cultivator.condition) throw new Error('角色战斗状态尚未初始化');
+  let beasts: Record<string, { hp: number; mp: number }> = {};
   const encounters: SecretRealmEncounter[] = [];
   const names = ['天灵巡山卫', '天灵护阵卫', '天灵镇境灵君'];
+  const level = combatCharacterLevel(
+    player.cultivator.realm,
+    player.cultivator.realm_stage,
+  );
   for (let round = 0; round < 3; round++) {
-    const maxHp = getCultivatorDisplayAttributes(preview).maxHp;
-    const startHp = preview.condition?.resources?.hp.current ?? maxHp;
-    const targetLoss = maxHp * (round === 2 ? 0.3 : 0.12);
     let best:
       | {
           encounter: SecretRealmEncounter;
           score: number;
-          next: CultivatorCombatInput;
+          hp: number;
+          mp: number;
+          beasts: typeof beasts;
         }
       | undefined;
-    for (const [difficulty, attributeScale] of [
-      [5, 0.03],
-      [5, 0.08],
-      [5, 0.16],
-      [5, 0.3],
-      [10, 0.5],
-      [20, 0.6],
-      [25, 0.7],
-      [30, 0.8],
-      [50, 1],
-      [75, 1.2],
-      [95, 2],
-      [95, 4],
-      [95, 8],
+    for (const attributeScale of [
+      0.03, 0.08, 0.16, 0.3, 0.5, 0.7, 1, 1.4, 2, 4, 8,
     ]) {
       const encounter: SecretRealmEncounter = {
-        input: {
-          realm: player.realm,
-          realmStage: player.realm_stage,
-          race: '灵族',
-          difficulty,
-          variantSeed: `${seed}:${round}`,
-          name: names[round],
-          isBoss: round === 2,
-        },
+        level,
+        template: round === 2 ? 'boss' : 'normal',
         attributeScale,
+        seed: encounterSeed(`${seed}:${round}`),
+        name: names[round],
       };
-      const enemy = createSecretRealmEnemy(encounter);
-      const samples = [1, 2, 3].map((n) =>
-        executePersistentWorldBattle({
-          strategyId: 'persistent_world',
-          player: preview,
-          opponent: enemy,
-          opponentFragment: secretRealmBattleFragment(encounter),
-          now,
-          randomSource: new SeededBattleRandomSource(`${seed}:${round}:${n}`),
-        }),
-      );
-      const wins = samples.filter((s) => !s.didLose);
-      if (wins.length !== samples.length) continue;
-      const worst = wins.reduce((a, b) =>
-        a.nextCondition.resources.hp.current <
-        b.nextCondition.resources.hp.current
-          ? a
-          : b,
-      );
-      const remaining = worst.nextCondition.resources.hp.current;
-      const meanTurns =
-        samples.reduce(
-          (sum, sample) => sum + sample.battleResult.outcome.turns,
-          0,
-        ) / samples.length;
-      const score =
-        Math.abs(startHp - remaining - targetLoss) +
-        maxHp * 0.02 * Math.abs(meanTurns - (round === 2 ? 7 : 4));
-      if (!best || score < best.score)
-        best = {
-          encounter,
-          score,
-          next: { ...preview, condition: worst.nextCondition },
+      let worst: { hp: number; mp: number; beasts: typeof beasts } | undefined;
+      let score = 0;
+      let won = true;
+      for (let sample = 0; sample < 2; sample++) {
+        const host = createSecretRealmHost(
+          preview,
+          { ...encounter, seed: (encounter.seed + sample) >>> 0 },
+          beasts,
+        );
+        const initial = host.state.units.find(
+          (unit) => unit.id === host.playerId,
+        )!;
+        const maxHp = initial.attrs.maxHp;
+        const snapshot = host.runtimeSnapshot();
+        for (let step = 0; step < 60 && !host.finished; step++) {
+          const commands = automaticCommands(
+            host.state,
+            host.playerId,
+            snapshot.input.skills ?? [],
+            (id) =>
+              host
+                .controlledCommandOptions()
+                .find((option) => option.unitId === id)!,
+            {
+              statusDefs: snapshot.input.statusDefs,
+              strategies: { [host.playerId]: host.playerAutoStrategy },
+            },
+          );
+          if (commands.length) host.submitGroup(commands);
+          host.resolveRound();
+        }
+        if (!host.finished || host.trace().outcome !== 'victory') {
+          won = false;
+          break;
+        }
+        const final = host.state.units.find(
+          (unit) => unit.id === host.playerId,
+        )!;
+        const next = {
+          hp: final.attrs.hp,
+          mp: final.attrs.mp,
+          beasts: Object.fromEntries(
+            host.state.units
+              .filter((unit) => unit.ownerId === host.playerId)
+              .map((unit) => [
+                unit.id,
+                { hp: unit.attrs.hp, mp: unit.attrs.mp },
+              ]),
+          ),
         };
+        if (!worst || next.hp < worst.hp) worst = next;
+        score +=
+          Math.abs(
+            initial.attrs.hp -
+              final.attrs.hp -
+              maxHp * (round === 2 ? 0.3 : 0.12),
+          ) +
+          maxHp * 0.02 * Math.abs(host.state.round - (round === 2 ? 7 : 4));
+      }
+      if (won && worst && (!best || score < best.score))
+        best = { encounter, score, ...worst };
     }
     if (!best)
       throw new Error(
-        '当前状态不足以稳妥挑战天灵秘境，请先恢复气血法力并检查功法装备。',
+        '当前状态不足以稳妥挑战天灵秘境，请先恢复气血法力并检查宗门构筑、功法与道装。',
       );
     encounters.push(best.encounter);
-    preview = best.next;
+    preview.cultivator.condition.resources.hp.current = best.hp;
+    preview.cultivator.condition.resources.mp.current = best.mp;
+    beasts = { ...beasts, ...best.beasts };
   }
-  return { version: 1, encounters, defeatedRounds: [] };
+  return { version: 2, encounters, defeatedRounds: [] };
 }

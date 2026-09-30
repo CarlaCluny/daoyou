@@ -1,3 +1,4 @@
+import { RewardItemSchema } from '@shared/contracts/adminRewards';
 import { ItemLibraryItemIdSchema } from '@shared/lib/itemLibrary';
 import { z } from 'zod';
 
@@ -19,6 +20,22 @@ export const SecretRealmAttributeSchema = z.enum([
 ]);
 const quantity = (max: number) => z.number().int().min(1).max(max);
 export const SecretRealmRewardSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('inventory_v1'),
+      inventory: RewardItemSchema,
+      quantity: quantity(99),
+    })
+    .strict()
+    .superRefine((reward, ctx) => {
+      if (reward.inventory.quantity !== reward.quantity)
+        ctx.addIssue({ code: 'custom', message: '奖励数量必须一致' });
+      if (
+        reward.inventory.definitionId === 'equipment.v6' &&
+        reward.quantity !== 1
+      )
+        ctx.addIssue({ code: 'custom', message: '单项道装奖励数量必须为1' });
+    }),
   z
     .object({ type: z.literal('tianling_pill'), quantity: quantity(100) })
     .strict(),

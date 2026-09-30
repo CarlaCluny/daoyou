@@ -31,6 +31,7 @@ const actionNames: Record<NpcActionKind, string> = {
   mail: '领取奖励',
   auction: '拍卖寄售',
   ranking: '天骄榜',
+  ranking_recover: '天骄榜结算',
   sect_join: '拜入宗门',
   rest: '调息',
 };

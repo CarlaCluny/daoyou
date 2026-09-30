@@ -4,6 +4,10 @@ import {
   secretRealmRuns,
   secretRealms,
 } from '@server/lib/drizzle/schema';
+import {
+  changeDungeonBattle,
+  getDungeonBattle,
+} from '@server/lib/dungeon/combatV6';
 import { dungeonService } from '@server/lib/dungeon/service_v2';
 import type { DungeonState } from '@server/lib/dungeon/types';
 import {
@@ -42,10 +46,16 @@ import { QiService } from '../QiService';
 import { executeRetreatCommand } from '../RetreatApplicationService';
 import { TaskService } from '../TaskService';
 import { executeYieldCommand } from '../YieldApplicationService';
+import {
+  planNpcManualLearning,
+  runNpcBuildInitialization,
+  runNpcManualLearning,
+} from './NpcBuildActions';
 
 const RealmStepSchema = z.object({
   runId: z.uuid(),
   round: z.number().int().min(1).max(4),
+  pendingActionId: z.uuid().nullable().default(null),
   status: z.enum([
     'EXPLORING',
     'WAITING_BATTLE',
@@ -138,6 +148,7 @@ function continueRealmPlan(state: DungeonState): NpcActionPlan | null {
     runId: state.runId,
     round: state.currentRound,
     status: state.status,
+    pendingActionId: state.pendingAction?.actionId ?? null,
   };
   switch (state.status) {
     case 'EXPLORING': {
@@ -157,6 +168,17 @@ function continueRealmPlan(state: DungeonState): NpcActionPlan | null {
         : { kind: 'realm_wait', summary: '等待秘境行动恢复', payload };
     }
     case 'WAITING_BATTLE':
+      return state.encounter?.id
+        ? {
+            kind: 'realm_battle',
+            summary: `迎战天灵秘境第 ${state.currentRound} 关`,
+            payload: {
+              ...payload,
+              operation: 'begin',
+              encounterId: state.encounter.id,
+            },
+          }
+        : { kind: 'realm_wait', summary: '等待秘境遭遇恢复', payload };
     case 'IN_BATTLE':
       return state.activeBattleId
         ? {
@@ -259,7 +281,8 @@ export async function planNpcGameplayAction(
     return active(state) ? continueRealmPlan(state) : null;
   // Neither cultivation nor another run may take over an active dungeon.
   if (active(state)) return null;
-  if (preference === 'cultivate') return planCultivation(actor);
+  if (preference === 'cultivate')
+    return (await planNpcManualLearning(actor)) ?? planCultivation(actor);
   if (preference === 'yield') {
     const elapsed = current.lastYieldAt
       ? Date.now() - current.lastYieldAt.getTime()
@@ -331,12 +354,14 @@ async function runRealmStep(
     state.mapNodeId !== TIANLING_MAP_NODE_ID ||
     state.runId !== expected.runId ||
     state.currentRound !== expected.round ||
-    state.status !== expected.status
+    state.status !== expected.status ||
+    (state.pendingAction?.actionId ?? null) !== expected.pendingActionId
   ) {
     return { summary: '秘境进度已变化，本次行动跳过' };
   }
   if (plan.kind === 'realm_wait') return { summary: '秘境进程仍在等待恢复' };
   let command: Parameters<typeof executeDungeonCommand>[0]['command'];
+  let battleOutcome: string | undefined;
   if (plan.kind === 'realm_action') {
     const { choiceId, actionId } = z
       .object({ choiceId: z.number().int(), actionId: z.uuid() })
@@ -351,17 +376,59 @@ async function runRealmStep(
     ) {
       return { summary: '秘境交互已变化，本次行动跳过' };
     }
-    command = { kind: 'action', choiceId, actionId };
+    command = {
+      kind: 'action',
+      choiceId,
+      actionId,
+      runId: expected.runId,
+      round: expected.round,
+      materialSelections: [],
+    };
   } else if (plan.kind === 'realm_battle') {
+    if (plan.payload.operation === 'begin') {
+      const { encounterId } = z
+        .object({ encounterId: z.uuid() })
+        .parse(plan.payload);
+      if (
+        state.status !== 'WAITING_BATTLE' ||
+        state.encounter?.id !== encounterId
+      )
+        return { summary: '秘境遭遇已变化，本次迎战跳过' };
+      await executeDungeonCommand({
+        ...actor,
+        command: { kind: 'battle-begin', encounterId },
+      });
+      return { summary: `已迎战天灵秘境第 ${expected.round} 关` };
+    }
     const { battleId, requestId } = z
       .object({ battleId: z.uuid(), requestId: z.uuid() })
       .parse(plan.payload);
-    if (
-      !['WAITING_BATTLE', 'IN_BATTLE'].includes(state.status) ||
-      state.activeBattleId !== battleId
-    ) {
+    if (state.status !== 'IN_BATTLE' || state.activeBattleId !== battleId)
       return { summary: '秘境战斗已变化，本次行动跳过' };
+    let battle = await getDungeonBattle(actor.cultivatorId, battleId);
+    if (!battle) throw new Error('秘境战斗数据缺失，需核对后恢复');
+    // Each round goes through the real V6 CAS, ownership and settlement service.
+    // Bound dispatch work; long battles resume from persisted revisions next tick.
+    const deadline = Date.now() + 20_000;
+    for (
+      let round = 0;
+      round < 12 && !battle.outcome && Date.now() < deadline;
+      round++
+    ) {
+      battle = await changeDungeonBattle(
+        actor,
+        battleId,
+        battle.revision,
+        undefined,
+        battle.round,
+      );
     }
+    if (!battle.outcome)
+      return {
+        summary: `天灵秘境第 ${expected.round} 关战至 ${battle.round} 回合`,
+        detail: { battleId, revision: battle.revision, round: battle.round },
+      };
+    battleOutcome = battle.outcome;
     command = { kind: 'battle-execute', battleId, requestId };
   } else if (plan.payload.recoverAction !== undefined) {
     const action = RecoverActionSchema.parse(plan.payload.recoverAction);
@@ -371,24 +438,22 @@ async function runRealmStep(
     ) {
       return { summary: '秘境恢复状态已变化，本次行动跳过' };
     }
-    command = { kind: 'recover', action };
+    command = { kind: 'recover', action, expected };
   } else {
     if (state.status !== 'LOOTING')
       return { summary: '秘境尚不可继续，本次行动跳过' };
-    command = { kind: 'looting-continue' };
+    command = { kind: 'looting-continue', expected };
   }
   const response = await executeDungeonCommand({ ...actor, command });
   const data = object(object(response).data);
-  const battle = object(data.battleResult);
-  const winner = object(object(battle.outcome).winner);
   const callback = object(data.callbackData);
-  if (winner.id) {
-    const won = winner.id === actor.cultivatorId;
+  if (battleOutcome) {
+    const won = battleOutcome === 'victory';
     return {
       summary: won
         ? `击败天灵秘境第 ${expected.round} 关对手`
-        : `天灵秘境第 ${expected.round} 关战败`,
-      detail: { round: expected.round, won },
+        : `天灵秘境第 ${expected.round} 关挑战结束`,
+      detail: { round: expected.round, won, outcome: battleOutcome },
     };
   }
   return {
@@ -403,6 +468,7 @@ async function runRealmStep(
 export async function runNpcGameplayAction(
   actor: NpcIdentity,
   plan: NpcActionPlan,
+  actionId = randomUUID(),
 ): Promise<NpcActionResult> {
   if (!(await readActor(actor)))
     throw new Error('角色状态已变化，暂停自动行动');
@@ -417,11 +483,17 @@ export async function runNpcGameplayAction(
     return { summary: '当前有未完成秘境，本次行动跳过' };
   }
 
+  z.uuid().parse(actionId);
   switch (plan.kind) {
+    case 'sect_join':
+      return runNpcBuildInitialization(actor, plan, actionId);
     case 'yield': {
       if (!(await planNpcGameplayAction(actor, 'yield')))
         return { summary: '云游历练时间尚不足' };
-      const result = await executeYieldCommand(actor);
+      const result = await executeYieldCommand({
+        ...actor,
+        requestId: actionId,
+      });
       return {
         summary: `云游归来，获得 ${result.result.amount} 灵石`,
         detail: {
@@ -431,6 +503,8 @@ export async function runNpcGameplayAction(
       };
     }
     case 'cultivate': {
+      if (plan.payload.operation === 'manual')
+        return runNpcManualLearning(actor, plan);
       if (plan.payload.operation === 'allocate') {
         const delta = AttributeAllocationSchema.parse(plan.payload.delta);
         await allocateCultivatorAttributes({ actor, delta });
@@ -449,6 +523,7 @@ export async function runNpcGameplayAction(
         ...actor,
         action: 'cultivate',
         years,
+        requestId: actionId,
       });
       await execution.onStoryComplete?.('');
       return { summary: '完成一年闭关修炼' };
@@ -467,6 +542,7 @@ export async function runNpcGameplayAction(
         ...actor,
         action: 'breakthrough',
         years: 0,
+        requestId: actionId,
       });
       await execution.onStoryComplete?.('');
       const summary = object(execution.committed.result.summary);

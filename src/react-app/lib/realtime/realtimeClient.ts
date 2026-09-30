@@ -108,6 +108,10 @@ export class RealtimeClient {
       };
       document.addEventListener('visibilitychange', resume);
       window.addEventListener('pageshow', resume);
+      // Cached pages keep their JS state; release their socket before freezing.
+      window.addEventListener('pagehide', () => {
+        if (this.status.connection !== 'blocked') this.disconnect();
+      });
       window.addEventListener('online', this.onlineListener);
       window.addEventListener('offline', this.offlineListener);
     }
