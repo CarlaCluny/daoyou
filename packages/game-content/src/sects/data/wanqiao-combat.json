@@ -1,0 +1,1010 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 18,
+  "baseSkillIds": [
+    "wanqiao.skill.chorus",
+    "wanqiao.skill.pierce",
+    "wanqiao.skill.harmony",
+    "wanqiao.skill.blood_refill",
+    "wanqiao.skill.clear_chime",
+    "wanqiao.skill.pine_chord",
+    "wanqiao.skill.resonate",
+    "wanqiao.skill.rage_finisher",
+    "wanqiao.passive.gathering"
+  ],
+  "resources": [{"id": "wanqiao.resource.chime", "name": "窍息", "current": 0,"max": 7}],
+  "skills": [
+    {
+      "id": "wanqiao.skill.chorus",
+      "name": "万壑生潮",
+      "school": "wanqiao",
+      "description": "对至多4名敌人造成[[法术伤害]]，[[窍息]]越多伤害越高。施放后获得1点[[窍息]]。",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 4,
+        "maxSelected": 1,
+        "extraCount": 1,
+        "extraChance": "if(known.wanqiao.passive.resonance.far_chime,if(resource.wanqiao.resource.chime>3,0.75,0.50),0)",
+        "extraWhenAffordable": true
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "select": {"side": "enemy", "mode": "all"},
+          "snapshots": {
+            "q": "resource.wanqiao.resource.chime",
+            "chorus": 1,
+            "pierce": 0,
+            "gathered": 0,
+            "overflowTargets": 4,
+            "overflowScale": 1,
+            "harmonized": "hasStatus.wanqiao.status.gathering_song",
+            "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
+            "magicAtk": "effective.magicAtk",
+            "bloodAtk": "fact.wanqiao_blood_attack",
+            "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
+            "answered": "fact.wanqiao_answer"
+          },
+          "memberSnapshots": {"speed": "targetEffective.speed"},
+          "beforeEffects": [
+            {"use": "saveEchoBonus"},
+            {"use": "clearChorusAnswer"},
+            {"use": "clearBloodRefill"},
+            {"use": "exitGathered"},
+            {"use": "saveAttackProfile"},
+            {
+              "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+              "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+              "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+              "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
+              "type": "strike",
+              "kind": "spell",
+              "power": "(1+0.10*targetGroupValue.q)*skillLevel",
+              "coeff": "0.86 * (1 + 0.05 * targetGroupValue.q)",
+              "afterStrike": [{"use": "gatheredOverflow"}],
+              "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costMp": "40*targets",
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.pierce",
+      "name": "裂云",
+      "school": "wanqiao",
+      "description": "对1名敌人造成[[法术伤害]]，[[窍息]]越多，法术暴击率越高。施放后获得1点[[窍息]]。",
+      "tags": ["spell"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "withTargets",
+          "select": {"side": "enemy", "mode": "all"},
+          "snapshots": {
+            "q": "resource.wanqiao.resource.chime",
+            "chorus": 0,
+            "pierce": 1,
+            "gathered": 0,
+            "overflowTargets": 4,
+            "overflowScale": 1,
+            "harmonized": "hasStatus.wanqiao.status.gathering_song",
+            "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
+            "magicAtk": "effective.magicAtk",
+            "bloodAtk": "fact.wanqiao_blood_attack",
+            "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
+            "answered": "fact.wanqiao_answer"
+          },
+          "memberSnapshots": {"speed": "targetEffective.speed"},
+          "beforeEffects": [
+            {"use": "saveEchoBonus"},
+            {"use": "clearChorusAnswer"},
+            {"use": "clearBloodRefill"},
+            {"use": "exitGathered"},
+            {"use": "saveAttackProfile"},
+            {
+              "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+              "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+              "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+              "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
+              "type": "strike",
+              "kind": "spell",
+              "power": "1.25 * skillLevel",
+              "coeff": 1.55,
+              "afterStrike": [{"use": "gatheredOverflow"}],
+              "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costMp": 75,
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.harmony",
+      "name": "共潮生",
+      "school": "wanqiao",
+      "description": "提高自身法攻，持续7回合。期间施放其他可积攒[[窍息]]的宗门神通时，多获得1点[[窍息]]。《一息绵长》达到70级后，施放[[共潮生]]也获得1点[[窍息]]。",
+      "tags": ["spell", "support"],
+      "targeting": {"side": "self"},
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.gathering_song",
+          "duration": 7,
+          "applicationLevel": "floor(skillLevel * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)",
+          "delivery": "attached"
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": 1,
+          "when": {"expression": "skillLevel >= 70"}
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.blood_refill",
+      "name": "以血催潮",
+      "school": "wanqiao",
+      "description": "消耗气血将[[窍息]]补至7点。缺少的[[窍息]]越多，消耗的气血越多，支付后须至少剩余1点气血。",
+      "tags": ["spell", "support"],
+      "targeting": {"side": "self"},
+      "effects": [
+        {
+          "type": "modifyFact",
+          "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle",
+          "value": "floor(0.025 * paidHpCost)",
+          "when": {"expression": "known.wanqiao.passive.subtlety.blood_saver"}
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "resourceMax.wanqiao.resource.chime - resource.wanqiao.resource.chime"
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costHp": "max(1,floor(maxHp*min(resourceMax.wanqiao.resource.chime-resource.wanqiao.resource.chime,if(known.wanqiao.passive.subtlety.blood_saver,5,resourceMax.wanqiao.resource.chime))/10))",
+      "requireFullHpCost": true,
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.clear_chime",
+      "name": "飞流吟",
+      "school": "wanqiao",
+      "description": "提高另1名友方的速度和自身法攻，持续5回合。对方的速度加成取决于你的法攻，你的法攻加成取决于对方的速度。两项加成的上限均随[[心法等级]]提高。《虚舟》达到70级后，施放时获得1点[[窍息]]。",
+      "tags": ["spell", "support"],
+      "targeting": {"side": "ally", "mode": "explicit", "count": 1,"maxSelected": 1,"excludeSelf": true},
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.flow_ally",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.08 * source.magicAtk, 1.20 * skillLevel)) + floor(0.30 * skillLevel) * known.wanqiao.passive.resonance.crossing",
+          "delivery": "attached"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.flow_self",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.30 * primaryTarget.speed, 1.10 * skillLevel))",
+          "self": true,
+          "delivery": "attached",
+          "afterApplied": [{"type": "modifyFact", "key": "wanqiao_flow_slow_ally", "valueType": "flag", "lifetime": "battle", "value": "primaryTarget.speed < source.speed"}]
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "1 + hasStatus.wanqiao.status.gathering_song",
+          "when": {"expression": "skillLevel >= 70"}
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costMp": 75,
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.pine_chord",
+      "name": "朔风斩",
+      "school": "wanqiao",
+      "description": "提高另1名友方的物攻和自身法攻，持续5回合。对方的物攻加成取决于你的法攻，你的法攻加成取决于对方的物攻。两项加成的上限均随[[心法等级]]提高。《月满空山》达到70级后，施放时获得1点[[窍息]]。",
+      "tags": ["spell", "support"],
+      "targeting": {"side": "ally", "mode": "explicit", "count": 1,"maxSelected": 1,"excludeSelf": true},
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.wind_ally",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.12 * source.magicAtk, 1.60 * skillLevel) * (1 + 0.10 * known.wanqiao.passive.resonance.wind_boost))",
+          "delivery": "attached"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.wind_self",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.12 * primaryTarget.physicalAtk, 1.30 * skillLevel) * (1 + 0.10 * known.wanqiao.passive.resonance.wind_boost))",
+          "self": true,
+          "delivery": "attached"
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "1 + hasStatus.wanqiao.status.gathering_song",
+          "when": {"expression": "skillLevel >= 70"}
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-gathered",
+      "costMp": 75,
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.resonate",
+      "name": "鲲翻沧海",
+      "school": "wanqiao",
+      "description": "消耗蓄满的[[窍息]]，对1名敌人造成[[法术伤害]]。直接击倒时，其余敌人中速度最快的至多4名各受到等同于[[溢伤]]的[[法术伤害]]。下回合[[调息]]。",
+      "tags": ["spell"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "withTargets",
+          "select": {"side": "enemy", "mode": "all"},
+          "snapshots": {
+            "q": 7,
+            "chorus": 0,
+            "pierce": 0,
+            "gathered": 1,
+            "overflowTargets": 4,
+            "overflowScale": 1,
+            "harmonized": "hasStatus.wanqiao.status.gathering_song",
+            "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
+            "magicAtk": "effective.magicAtk",
+            "bloodAtk": "fact.wanqiao_blood_attack",
+            "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
+            "answered": "fact.wanqiao_answer"
+          },
+          "memberSnapshots": {"speed": "targetEffective.speed"},
+          "beforeEffects": [
+            {"use": "saveEchoBonus"},
+            {"use": "clearChorusAnswer"},
+            {"use": "clearBloodRefill"},
+            {"use": "exitGathered"},
+            {"use": "saveAttackProfile"},
+            {
+              "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+              "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+              "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+              "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
+              "type": "strike",
+              "kind": "spell",
+              "power": "1.80 * skillLevel",
+              "coeff": 3.3,
+              "afterStrike": [{"use": "gatheredOverflow"}],
+              "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime == resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-not-gathered",
+      "costMp": 100,
+      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"}],
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.skill.rage_finisher",
+      "name": "鹏啸九霄",
+      "school": "wanqiao",
+      "description": "消耗蓄满的[[窍息]]和130点[[战意]]，对1名敌人造成[[法术伤害]]。直接击倒目标时，对其余每名敌人造成[[溢伤]]125%的[[法术伤害]]。下回合[[调息]]。",
+      "tags": ["spell"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "withTargets",
+          "select": {"side": "enemy", "mode": "all"},
+          "snapshots": {
+            "q": 7,
+            "chorus": 0,
+            "pierce": 0,
+            "gathered": 1,
+            "overflowTargets": "enemyCount",
+            "overflowScale": 1.25,
+            "harmonized": "hasStatus.wanqiao.status.gathering_song",
+            "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
+            "magicAtk": "effective.magicAtk",
+            "bloodAtk": "fact.wanqiao_blood_attack",
+            "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
+            "answered": "fact.wanqiao_answer"
+          },
+          "memberSnapshots": {"speed": "targetEffective.speed"},
+          "beforeEffects": [
+            {"use": "saveEchoBonus"},
+            {"use": "clearChorusAnswer"},
+            {"use": "clearBloodRefill"},
+            {"use": "exitGathered"},
+            {"use": "saveAttackProfile"},
+            {
+              "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+              "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+              "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+              "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
+              "type": "strike",
+              "kind": "spell",
+              "power": "2 * skillLevel",
+              "coeff": 3.8,
+              "afterStrike": [{"use": "gatheredOverflow"}],
+              "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime == resourceMax.wanqiao.resource.chime",
+      "requirementReason": "wanqiao-not-gathered",
+      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"},{"resourceId": "combat.resource.rage", "amount": 130}],
+      "failWithoutFallback": true,
+      "requireCurrentCosts": true
+    },
+    {
+      "id": "wanqiao.passive.gathering",
+      "name": "聚声",
+      "school": "wanqiao",
+      "description": "[[窍息]]达到7点时进入[[聚声]]，获得1层[[山谷回响]]，最多3层。期间可用的宗门神通仅有[[鲲翻沧海]]和[[鹏啸九霄]]，施放任意1招都会消耗全部[[窍息]]。普攻或防御可保留[[窍息]]。",
+      "tags": ["passive"],
+      "targeting": {"side": "self"},
+      "effects": [],
+      "resourceGainReactions": [
+        {
+          "resourceId": "wanqiao.resource.chime",
+          "effects": [
+            {"type": "applyStatus", "statusId": "wanqiao.status.gathered", "duration": 1,"applicationLevel": 0},
+            {
+              "type": "applyStatus",
+              "statusId": "wanqiao.status.echo_power",
+              "duration": 1,
+              "applicationLevel": 0,
+              "when": {"expression": "statusStacks.wanqiao.status.echo_power < 3"}
+            },
+            {"type": "emitMechanic", "mechanicId": "wanqiao.gathered", "name": "聚声", "omitTarget": true}
+          ],
+          "on": "reachedMax"
+        },
+        {
+          "resourceId": "wanqiao.resource.chime",
+          "when": {"expression": "known.wanqiao.passive.resonance.overflow + known.wanqiao.passive.subtlety.overflow > 0"},
+          "effects": [{"type": "restoreHp", "power": "resourceOverflow * floor(2.5 * source.level)"}],
+          "on": "overflow",
+          "maxUnitsPerRound": 2
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "order": 3,
+          "aim": "self",
+          "when": {
+            "expression": "(round == 1) * (known.wanqiao.passive.resonance.entry + known.wanqiao.passive.subtlety.entry)",
+            "sourceStanding": true
+          },
+          "effects": [{"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 3}]
+        },
+        {
+          "on": "onHpDamage",
+          "aim": "self",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {"expression": "(resource.wanqiao.resource.chime == 7) * (known.wanqiao.passive.resonance.overflow + known.wanqiao.passive.subtlety.overflow)"},
+          "effects": [{
+            "type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1,
+            "value": "fact.wanqiao_gathered_loss + hpDamage"
+          }]
+        },
+        {
+          "on": "onBeforeDown",
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 0,"mode": "set"},
+            {"use": "clearGatheredLoss"},
+            {"type": "modifyFact", "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle", "mode": "clear"},
+            {"type": "modifyFact", "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
+            {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "mode": "clear"}
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "order": 100,
+          "aim": "self",
+          "when": {"sourceStanding": true, "expression": "fact.wanqiao_gathered_loss > 0"},
+          "effects": [
+            {"type": "restoreHp", "power": "min(floor(fact.wanqiao_gathered_loss / 10), 3 * source.level)", "gainCounter": "wanqiao_recovered"},
+            {"use": "clearGatheredLoss"},
+            {"use": "reportResonance"},
+            {"use": "reportSubtlety"},
+            {"use": "clearRecovery"}
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "when": {"sourceStanding": true},
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 6,
+              "mode": "set",
+              "when": {"expression": "fact.wanqiao_held_chime"}
+            },
+            {
+              "type": "restoreHp",
+              "when": {"expression": "fact.wanqiao_held_chime > 1"},
+              "power": "min(2, fact.wanqiao_held_chime - 1) * floor(2.5 * source.level)",
+              "gainCounter": "wanqiao_recovered"
+            },
+            {"type": "emitMechanic", "mechanicId": "wanqiao.hold", "name": "潮止六声", "omitTarget": true, "when": {"expression": "fact.wanqiao_recovered"}},
+            {"use": "clearRecovery"},
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
+              "when": {"expression": "fact.wanqiao_held_chime"},
+              "mode": "clear"
+            },
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "amount": "resource.combat.resource.rage + 5",
+              "mode": "set",
+              "when": {"expression": "(resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime) * known.wanqiao.passive.resonance.tide"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "wanqiao.status.gathering_song",
+      "kind": "wanqiao.status.gathering_song",
+      "name": "共潮生",
+      "description": "提高法攻，施放其他能积攒[[窍息]]的宗门神通时额外获得[[窍息]]。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {"magicAtk": "skillLevel"}
+    },
+    {
+      "id": "wanqiao.status.flow_self",
+      "kind": "wanqiao.status.flow_self",
+      "name": "飞流吟",
+      "description": "获得法攻，增量取决于受益友方的速度。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {"magicAtk": "skillLevel"}
+    },
+    {
+      "id": "wanqiao.status.flow_ally",
+      "kind": "wanqiao.status.flow_ally",
+      "name": "飞流吟",
+      "description": "获得速度，增量取决于施法者的法攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {"speed": "skillLevel"},
+      "uniqueTargetPerSource": true
+    },
+    {
+      "id": "wanqiao.status.wind_self",
+      "kind": "wanqiao.status.wind_self",
+      "name": "朔风斩",
+      "description": "获得法攻，增量取决于受益友方的物攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {"magicAtk": "skillLevel"}
+    },
+    {
+      "id": "wanqiao.status.wind_ally",
+      "kind": "wanqiao.status.wind_ally",
+      "name": "朔风斩",
+      "description": "获得物攻，增量取决于施法者的法攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {"physicalAtk": "skillLevel"},
+      "uniqueTargetPerSource": true
+    },
+    {
+      "id": "wanqiao.status.gathered",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "wanqiao.status.gathered",
+      "name": "聚声",
+      "description": "[[窍息]]已满，宗门神通仅限[[鲲翻沧海]]和[[鹏啸九霄]]。施放任一招消耗全部[[窍息]]，普攻或防御可保留[[窍息]]。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true
+    },
+    {
+      "id": "wanqiao.status.echo_power",
+      "kind": "wanqiao.status.echo_power",
+      "name": "山谷回响",
+      "description": "主动施放宗门法术时，每层额外造成[[境界等级]]30%的[[法术伤害]]，向下取整，最多3层。激活「星声」后，每层提高至45%。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 3
+    },
+    {
+      "id": "wanqiao.status.hundred_echoes",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "wanqiao.status.hundred_echoes",
+      "name": "百响",
+      "description": "每层提高法攻，最多5层，倒地清空。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5,
+      "attrModsPerStack": {"magicAtk": "floor(0.20 * level)"}
+    },
+    {
+      "id": "wanqiao.status.many_voices",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "wanqiao.status.many_voices",
+      "name": "众声",
+      "description": "每层提高[[法术伤害]]结果，最多5层，倒地清空。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "wanqiao.status.stacking_echo",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "wanqiao.status.stacking_echo",
+      "name": "积响",
+      "description": "每层提高主动宗门法术的暴击概率，最多5层，倒地清空。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "wanqiao.status.recovery",
+      "kind": "rest",
+      "name": "调息",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
+    {
+      "id": "wanqiao.status.clear_tone",
+      "kind": "wanqiao.status.clear_tone",
+      "name": "正音",
+      "description": "己方只有1名在场且存活的万窍山修士时，提高[[抗封]]。",
+      "category": "buff",
+      "dispellable": false,
+      "untilBattleEnd": true,
+      "extendable": false,
+      "attrMods": {"sealResist": "skillLevel"}
+    }
+  ],
+  "effectBlocks": {
+    "clearGatheredLoss": {"type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1, "mode": "clear"},
+    "clearRecovery": {"type": "modifyFact", "key": "wanqiao_recovered", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
+    "reportResonance": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.resonance.overflow", "name": "余音护身", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.resonance.overflow"}
+    },
+    "reportSubtlety": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.subtlety.overflow", "name": "息波", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.subtlety.overflow"}
+    },
+    "clearChorusAnswer": {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "when": {"expression": "targetGroupValue.chorus"},"mode": "clear"},
+    "clearBloodRefill": {
+      "type": "modifyFact",
+      "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle",
+      "when": {"expression": "targetGroupValue.gathered"},
+      "mode": "clear"
+    },
+    "exitGathered": {
+      "type": "changeStatuses",
+      "selection": { "match": { "statusIds": ["wanqiao.status.gathered"] }, "order": "oldest" },
+      "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+      "guard": "effect",
+      "when": { "expression": "targetGroupValue.gathered" },
+      "targeting": { "side": "self" }
+    },
+    "saveEchoBonus": {
+      "type": "modifyFact",
+      "key": "wanqiao_echo_bonus", "valueType": "number", "lifetime": "action",
+      "value": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
+      "scope": "action"
+    },
+    "saveAttackProfile": {
+      "type": "modifyFact",
+      "key": "wanqiao_cast_result", "valueType": "number", "lifetime": "action",
+      "value": "if(targetGroupValue.chorus, (1 + 0.02 * targetGroupValue.q * known.wanqiao.passive.resonance.tide) * if(known.wanqiao.passive.resonance.solo * (allyStandingPassiveCount.wanqiao.passive.gathering == 1), 1.03, 1), 1) * if((1 - targetGroupValue.gathered) * known.wanqiao.passive.resonance.hold, 1.04, 1) * if(hasStatus.wanqiao.status.flow_self * fact.wanqiao_flow_slow_ally * known.wanqiao.passive.resonance.crossing, 1.05, 1)",
+      "scope": "action"
+    },
+    "gatheredOverflow": {
+      "type": "withTargets",
+      "select": {
+        "side": "enemy",
+        "mode": "all",
+        "count": "targetGroupValue.overflowTargets",
+        "rankBy": "if(targetGroupIndex >= 0, targetGroupValue.speed, targetEffective.speed)"
+      },
+      "excludeInherited": true,
+      "effects": [
+        {
+          "type": "randomBranch",
+          "branchId": "wanqiao.wave_shock",
+          "chance": 0.15,
+          "omitTarget": true,
+          "when": {"expression": "known.wanqiao.passive.subtlety.wave_shock"},
+          "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_wave", "valueType": "flag", "lifetime": "action", "value": 1,"scope": "action"}],
+          "failureEffects": []
+        },
+        {
+          "type": "splashDamage",
+          "kind": "spell",
+          "power": "floor(strikeOverkill * targetGroupValue.overflowScale * if(known.wanqiao.passive.subtlety.cloud_break, 1.20, 1) * if(actionFact.wanqiao_cast_wave, 1.30, 1))",
+          "beforeDamage": [{"type": "emitMechanic", "mechanicId": "wanqiao.overflow_damage", "name": "余潮波及"}]
+        }
+      ],
+      "when": {
+        "expression": "targetGroupValue.gathered * strikeDefeated * (strikeOverkill > 0) * (1 - combatEnded)",
+        "targetSlot": "primary"
+      }
+    },
+    "pierceFollowUp": {
+      "type": "withTargets",
+      "select": {"side": "enemy", "mode": "all", "count": 1,"rankBy": "-target.hp"},
+      "effects": [
+        {"type": "emitMechanic", "mechanicId": "wanqiao.follow_up", "name": "裂云余响"},
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "1.25 * skillLevel",
+          "coeff": 1.55,
+          "resultFactor": "actionFact.wanqiao_cast_result * 0.40",
+          "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+          "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+          "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+          "origin": "hook-derived",
+          "afterStrike": [
+            {
+              "type": "withTargets",
+              "select": {"side": "enemy", "mode": "all", "count": 1,"rankBy": "-target.hp"},
+              "effects": [
+                {"type": "emitMechanic", "mechanicId": "wanqiao.follow_up", "name": "裂云余响"},
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "power": "1.25 * skillLevel",
+                  "coeff": 1.55,
+                  "resultFactor": "actionFact.wanqiao_cast_result * 0.20",
+                  "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+                  "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+                  "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+                  "origin": "hook-derived"
+                }
+              ],
+              "when": {"expression": "strikeDefeated * (1 - combatEnded)", "sourceStanding": true}
+            }
+          ]
+        }
+      ],
+      "when": {
+        "expression": "targetGroupValue.pierce * (attackDefeatCount > 0) * known.wanqiao.passive.subtlety.follow_up * (1 - combatEnded)",
+        "sourceStanding": true
+      }
+    },
+    "finishAttack": {
+      "type": "chooseEffects",
+      "choices": [
+        {
+          "when": {"sourceStanding": true},
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle",
+              "value": 1,
+              "when": {"expression": "(targetGroupValue.q == 7) * known.wanqiao.passive.resonance.answer"}
+            },
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action",
+              "value": "if(targetGroupValue.q == 7, known.wanqiao.passive.subtlety.refill, 1 + targetGroupValue.harmonized)",
+              "scope": "action"
+            },
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {"expression": "attackDefeatCount > 0"},
+                  "effects": [
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "targetGroupValue.chorus * known.wanqiao.passive.resonance.hundred * (fact.wanqiao_round_hundred < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_hundred", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "applyStatus",
+                              "statusId": "wanqiao.status.hundred_echoes",
+                              "duration": 1,
+                              "applicationLevel": 0,
+                              "self": true,
+                              "delivery": "attached",
+                              "when": {"expression": "statusStacks.wanqiao.status.hundred_echoes < 5"}
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "wanqiao.return_line",
+                      "chance": 0.1,
+                      "omitTarget": true,
+                      "when": {
+                        "expression": "targetGroupValue.chorus * known.wanqiao.passive.subtlety.return_line * known.wanqiao.skill.harmony"
+                      },
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "wanqiao.status.gathering_song",
+                          "duration": 3,
+                          "applicationLevel": "floor(sourceSkillLevel.wanqiao.skill.harmony * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)",
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {"expression": "statusRounds.wanqiao.status.gathering_song <= 3"}
+                        }
+                      ],
+                      "failureEffects": []
+                    },
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "known.wanqiao.passive.resonance.voices * (targetGroupValue.hadAid + targetGroupValue.harmonized > 0) * (fact.wanqiao_round_voices < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_voices", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "applyStatus",
+                              "statusId": "wanqiao.status.many_voices",
+                              "duration": 1,
+                              "applicationLevel": 0,
+                              "self": true,
+                              "delivery": "attached",
+                              "when": {"expression": "statusStacks.wanqiao.status.many_voices < 5"}
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.returning_tide * (fact.wanqiao_round_accumulated < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_accumulated", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "applyStatus",
+                              "statusId": "wanqiao.status.stacking_echo",
+                              "duration": 1,
+                              "applicationLevel": 0,
+                              "self": true,
+                              "delivery": "attached",
+                              "when": {"expression": "statusStacks.wanqiao.status.stacking_echo < 5"}
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.hunter * (fact.wanqiao_round_hunter < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_hunter", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "randomBranch",
+                              "branchId": "wanqiao.hunter",
+                              "chance": 0.12,
+                              "omitTarget": true,
+                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
+                              "failureEffects": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "(targetGroupValue.q < 7) * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0) * (fact.wanqiao_round_long_song < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_long_song", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "randomBranch",
+                              "branchId": "wanqiao.long_song",
+                              "chance": 0.8,
+                              "omitTarget": true,
+                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
+                              "failureEffects": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "known.wanqiao.passive.resonance.wind_boost * (statusRounds.wanqiao.status.wind_self > 0) * (statusRounds.wanqiao.status.wind_self < 6) * (fact.wanqiao_round_wind_extend < round)"
+                          },
+                          "effects": [
+                            {"type": "modifyFact", "key": "wanqiao_round_wind_extend", "valueType": "integer", "lifetime": 1, "value": "round"},
+                            {
+                              "type": "randomBranch",
+                              "branchId": "wanqiao.wind_extend",
+                              "chance": 0.3,
+                              "omitTarget": true,
+                              "successEffects": [
+                                {"type": "modifyStatusDuration", "kinds": ["wanqiao.status.wind_self"],"amount": 1,"self": true},
+                                {"type": "emitMechanic", "mechanicId": "wanqiao.wind_extend", "name": "朔风斩延长1回合", "omitTarget": true}
+                              ],
+                              "failureEffects": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "wanqiao.encore",
+                      "chance": 0.3,
+                      "omitTarget": true,
+                      "when": {
+                        "expression": "(targetGroupValue.q == 7) * (known.wanqiao.passive.resonance.encore + known.wanqiao.passive.subtlety.refill) * known.wanqiao.skill.harmony"
+                      },
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "wanqiao.status.gathering_song",
+                          "duration": 7,
+                          "applicationLevel": "floor(sourceSkillLevel.wanqiao.skill.harmony * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)",
+                          "self": true,
+                          "delivery": "attached"
+                        }
+                      ],
+                      "failureEffects": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {"expression": "targetGroupValue.q == 7"},
+              "choices": [
+                {
+                  "when": {"expression": "known.wanqiao.passive.subtlety.cloud_break"},
+                  "effects": [
+                    {
+                      "type": "randomBranch",
+                      "branchId": "wanqiao.cloud_break",
+                      "chance": 0.2,
+                      "omitTarget": true,
+                      "successEffects": [{"type": "emitMechanic", "mechanicId": "wanqiao.no_recovery", "name": "无需调息", "omitTarget": true}],
+                      "failureEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "wanqiao.status.recovery",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "wanqiao.status.recovery",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {"expression": "(attackDefeatCount > 0) * (targetGroupValue.q == 6) * known.wanqiao.passive.resonance.hold"},
+                  "effects": [
+                    {
+                      "type": "modifyFact",
+                      "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
+                      "value": "fact.wanqiao_held_chime + actionFact.wanqiao_cast_gain"
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "modifyResource",
+                      "resourceId": "wanqiao.resource.chime",
+                      "amount": "actionFact.wanqiao_cast_gain",
+                      "when": {"expression": "actionFact.wanqiao_cast_gain > 0"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

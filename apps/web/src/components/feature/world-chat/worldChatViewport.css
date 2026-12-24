@@ -1,0 +1,47 @@
+:is(.world-chat-workspace, .direct-chat-workspace) {
+  height: 100%;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:is(.world-chat-timeline, .direct-chat-timeline) {
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+[data-game-viewport][data-chat-keyboard] [data-game-bottom-chrome] {
+  visibility: hidden;
+}
+
+[data-game-viewport][data-chat-keyboard] [data-game-bottom-chrome] * {
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  :is(.world-chat-workspace, .direct-chat-workspace) {
+    flex-direction: row;
+  }
+}
+
+/* A fixed surface uses visualViewport coordinates; its slot keeps document
+   geometry stable while the browser scrolls the focused field into view. */
+:is(.world-chat-workspace, .direct-chat-workspace)[data-keyboard] {
+  position: fixed;
+  z-index: 40;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: max(var(--app-safe-top), 0.5rem)
+    max(env(safe-area-inset-right, 0px), 1rem) 0.5rem
+    max(env(safe-area-inset-left, 0px), 1rem);
+  background-color: var(--app-surface-color);
+}
+
+/* An entrance transform would make the scene the fixed containing block. */
+[data-chat-keyboard]
+  .animate-fade-in:has(:is(.world-chat-workspace, .direct-chat-workspace)) {
+  transform: none !important;
+}

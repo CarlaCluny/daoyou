@@ -1,0 +1,38 @@
+export function ContestScoringRules() {
+  return (
+    <dl className="contest-rule-list">
+      <div>
+        <dt>上榜条件</dt>
+        <dd>
+          至少炼出一枚同时满足本期药效和丹毒要求的丹药。未达标或未成丹的炉次不计分，材料、炉气和炉次照扣。
+        </dd>
+      </div>
+      <div>
+        <dt>单炉得分</dt>
+        <dd>
+          主药效最高 <b className="font-mono">50</b> 分、品质{' '}
+          <b className="font-mono">15</b> 分、产量与品相各{' '}
+          <b className="font-mono">10</b> 分、用时{' '}
+          <b className="font-mono">5</b>{' '}
+          分。用时从入场算到开炉，越早开炉，用时分越高。稳度、纯度和火候影响品相。品相分最多浮动{' '}
+          <b className="font-mono">1</b> 分。
+        </dd>
+      </div>
+      <div>
+        <dt>总分与排名</dt>
+        <dd>
+          取最高分的一炉，加上全场节材（最多 8 分）和节气（最多 2
+          分）。总分相同先比药效分，药效分也相同则用料少者在前。
+        </dd>
+      </div>
+      <div>
+        <dt>投料限制</dt>
+        <dd>
+          每炉投 <b className="font-mono">2 至 4</b> 味、合计{' '}
+          <b className="font-mono">3 至 5</b> 份，同味最多{' '}
+          <b className="font-mono">2</b> 份。
+        </dd>
+      </div>
+    </dl>
+  );
+}

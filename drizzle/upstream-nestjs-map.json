@@ -1,0 +1,483 @@
+{
+  "upstreamRef": "5394910a6712631c3b1bc0a1bda078d6f0d635a7",
+  "preservedLocalThrough": 67,
+  "migrations": [
+    {
+      "upstream": "0061_sponsorship_subscription_pass",
+      "local": "0068_upstream_0061_sponsorship_subscription_pass",
+      "upstreamWhen": 1791879602110,
+      "localWhen": 1791879602110,
+      "upstreamSha256": "0ecfe58025eeae16f3e7404822c14c8dcca51cf46958d79e25b6aaf85028fa0f",
+      "localSha256": "0ecfe58025eeae16f3e7404822c14c8dcca51cf46958d79e25b6aaf85028fa0f",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0062_channel_chat",
+      "local": "0069_upstream_0062_channel_chat",
+      "upstreamWhen": 1791884582274,
+      "localWhen": 1791884582274,
+      "upstreamSha256": "2eb7fd48a038b811cb438ae3ee6dbe114c3c5d21410b72c96cb123e356d6fba9",
+      "localSha256": "2eb7fd48a038b811cb438ae3ee6dbe114c3c5d21410b72c96cb123e356d6fba9",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0063_chat_sect_identifier",
+      "local": "0070_upstream_0063_chat_sect_identifier",
+      "upstreamWhen": 1791942407861,
+      "localWhen": 1791942407861,
+      "upstreamSha256": "344a52d1422aede46463b2c4e1cbcedab2332d04fc5b8c20eb849ee29b8bebb8",
+      "localSha256": "344a52d1422aede46463b2c4e1cbcedab2332d04fc5b8c20eb849ee29b8bebb8",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0064_spirit_fruit_cultivation_boost",
+      "local": "0071_upstream_0064_spirit_fruit_cultivation_boost",
+      "upstreamWhen": 1791959725140,
+      "localWhen": 1791959725140,
+      "upstreamSha256": "78704c558b6e463aa2635ec6ef1d18b3d7233bc58ef8544c108d2d9da3c69926",
+      "localSha256": "78704c558b6e463aa2635ec6ef1d18b3d7233bc58ef8544c108d2d9da3c69926",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0065_wanderer_book_sales",
+      "local": "0072_upstream_0065_wanderer_book_sales",
+      "upstreamWhen": 1791960132857,
+      "localWhen": 1791960132857,
+      "upstreamSha256": "2f8fb3cbcdbb99d9e4eb096414c11d5d9a48f5355fb1d7439d193c1d824bbaa6",
+      "localSha256": "2f8fb3cbcdbb99d9e4eb096414c11d5d9a48f5355fb1d7439d193c1d824bbaa6",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0066_strange_the_hood",
+      "local": "0073_upstream_0066_strange_the_hood",
+      "upstreamWhen": 1792056360753,
+      "localWhen": 1792056360753,
+      "upstreamSha256": "4c385ba953703df2752d30d65f865170e33cc7625b8360d0379d976af481bdd8",
+      "localSha256": "4c385ba953703df2752d30d65f865170e33cc7625b8360d0379d976af481bdd8",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0067_sponsorship_order_recipients",
+      "local": "0074_upstream_0067_sponsorship_order_recipients",
+      "upstreamWhen": 1792637821975,
+      "localWhen": 1792637821975,
+      "upstreamSha256": "ad7dc9f70ff632f225f0192cd0badf34de8e28d502f55c3c732b015b029f27a3",
+      "localSha256": "ad7dc9f70ff632f225f0192cd0badf34de8e28d502f55c3c732b015b029f27a3",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0068_smiling_outlaw_kid",
+      "local": "0075_upstream_0068_smiling_outlaw_kid",
+      "upstreamWhen": 1792904286108,
+      "localWhen": 1792904286108,
+      "upstreamSha256": "8af86a98a31a4083b6f2cba965954c2b54fdb69787888a868d03f75264bd3051",
+      "localSha256": "8af86a98a31a4083b6f2cba965954c2b54fdb69787888a868d03f75264bd3051",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0069_small_wrecking_crew",
+      "local": "0076_upstream_0069_small_wrecking_crew",
+      "upstreamWhen": 1792922870739,
+      "localWhen": 1792922870739,
+      "upstreamSha256": "185bd50498e5d2c81dbe56f92dc592d64a9cdc32daa94b507c8f1fbdf41075b5",
+      "localSha256": "185bd50498e5d2c81dbe56f92dc592d64a9cdc32daa94b507c8f1fbdf41075b5",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0070_manual_slot_code_validation",
+      "local": "0077_upstream_0070_manual_slot_code_validation",
+      "upstreamWhen": 1792933686067,
+      "localWhen": 1792933686067,
+      "upstreamSha256": "f8ea3f1ef753e4b85884103e138b8bf877704535d8d0bcf1bff6cac42ac3d35c",
+      "localSha256": "f8ea3f1ef753e4b85884103e138b8bf877704535d8d0bcf1bff6cac42ac3d35c",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0071_dungeon_scenario_library",
+      "local": "0078_upstream_0071_dungeon_scenario_library",
+      "upstreamWhen": 1793614886892,
+      "localWhen": 1793614886892,
+      "upstreamSha256": "94d2df2ee4b5f6a077018046ba51dadb402e3d21e5c1f6b2f9cac8d0570a5529",
+      "localSha256": "94d2df2ee4b5f6a077018046ba51dadb402e3d21e5c1f6b2f9cac8d0570a5529",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0072_dungeon_jobs_per_node_queue",
+      "local": "0079_upstream_0072_dungeon_jobs_per_node_queue",
+      "upstreamWhen": 1793763146879,
+      "localWhen": 1793763146879,
+      "upstreamSha256": "0cb9af281fb472b11e1f242bd97e6399a06a88abd679beafeda9e78f96eff9db",
+      "localSha256": "0cb9af281fb472b11e1f242bd97e6399a06a88abd679beafeda9e78f96eff9db",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0074_ai_usage_events",
+      "local": "0080_upstream_0074_ai_usage_events",
+      "upstreamWhen": 1794198200020,
+      "localWhen": 1794198200020,
+      "upstreamSha256": "4cb240ad1b5898ac294ac9aad3ea9018824d187db5a27a666fd711193dc3d91c",
+      "localSha256": "4cb240ad1b5898ac294ac9aad3ea9018824d187db5a27a666fd711193dc3d91c",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0075_perennial_spirit_garden",
+      "local": "0081_upstream_0075_perennial_spirit_garden",
+      "upstreamWhen": 1794295644387,
+      "localWhen": 1794295644387,
+      "upstreamSha256": "ae7127e3f00faa6fb99e2a339b7aced8e6086eb396fe04290ad51da56a5689c3",
+      "localSha256": "ae7127e3f00faa6fb99e2a339b7aced8e6086eb396fe04290ad51da56a5689c3",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0076_social_mentorship",
+      "local": "0082_upstream_0076_social_mentorship",
+      "upstreamWhen": 1794545072246,
+      "localWhen": 1794545072246,
+      "upstreamSha256": "66bb8b2d7ab59fde426a3bc06374d55817856eaf13fe5112969db4453f1e7c86",
+      "localSha256": "66bb8b2d7ab59fde426a3bc06374d55817856eaf13fe5112969db4453f1e7c86",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0077_achievements_and_graduation",
+      "local": "0083_upstream_0077_achievements_and_graduation",
+      "upstreamWhen": 1794559576609,
+      "localWhen": 1794559576609,
+      "upstreamSha256": "53ba17d69c933775267c63e91029ff40154188cd30e2a787dac7f545d84f104e",
+      "localSha256": "53ba17d69c933775267c63e91029ff40154188cd30e2a787dac7f545d84f104e",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0078_achievement_progress",
+      "local": "0084_upstream_0078_achievement_progress",
+      "upstreamWhen": 1794562399944,
+      "localWhen": 1794562399944,
+      "upstreamSha256": "1cc7bf7953a92fbc6ce878a4de5d435b3697127a846cdcd585be1f81843b0d31",
+      "localSha256": "1cc7bf7953a92fbc6ce878a4de5d435b3697127a846cdcd585be1f81843b0d31",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0079_achievement_reputation_rewards",
+      "local": "0085_upstream_0079_achievement_reputation_rewards",
+      "upstreamWhen": 1794896530456,
+      "localWhen": 1794896530456,
+      "upstreamSha256": "1607570bba4447b5501e15adccff9341825459b09fa183efdb3c358bafe904b7",
+      "localSha256": "1607570bba4447b5501e15adccff9341825459b09fa183efdb3c358bafe904b7",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0080_alchemy_contest",
+      "local": "0086_upstream_0080_alchemy_contest",
+      "upstreamWhen": 1795422352705,
+      "localWhen": 1795422352705,
+      "upstreamSha256": "83e8219fde5a0a4632f548f624fe3fcfc9c4ddddbd7bada262cf717a82e6c40a",
+      "localSha256": "83e8219fde5a0a4632f548f624fe3fcfc9c4ddddbd7bada262cf717a82e6c40a",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0081_baixiao_meet",
+      "local": "0087_upstream_0081_baixiao_meet",
+      "upstreamWhen": 1795576930486,
+      "localWhen": 1795576930486,
+      "upstreamSha256": "e1b63ba2d1897c0346555fa241eb400c4372132085eb0783e683705c105fed76",
+      "localSha256": "e1b63ba2d1897c0346555fa241eb400c4372132085eb0783e683705c105fed76",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0082_ancient_demon_invasion_and_parties",
+      "local": "0088_upstream_0082_ancient_demon_invasion_and_parties",
+      "upstreamWhen": 1795593510222,
+      "localWhen": 1795593510222,
+      "upstreamSha256": "0b8d011c4cc020c947261a7953cbce10b68a25bb7667a630364108b5281e5d6d",
+      "localSha256": "0b8d011c4cc020c947261a7953cbce10b68a25bb7667a630364108b5281e5d6d",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0083_baixiao_exorcism_rewards",
+      "local": "0089_upstream_0083_baixiao_exorcism_rewards",
+      "upstreamWhen": 1795676270871,
+      "localWhen": 1795676270871,
+      "upstreamSha256": "818e8bad600e7385701dd3f7f790c662e86acd70f852acc07d39c128b4c683c2",
+      "localSha256": "818e8bad600e7385701dd3f7f790c662e86acd70f852acc07d39c128b4c683c2",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0084_alchemy_contest_completion_rewards",
+      "local": "0090_upstream_0084_alchemy_contest_completion_rewards",
+      "upstreamWhen": 1795688608550,
+      "localWhen": 1795688608550,
+      "upstreamSha256": "8a6f670a01d61f1577bc4f26f1fa8210b37ab24d85aab4b5758c4aeb36466406",
+      "localSha256": "8a6f670a01d61f1577bc4f26f1fa8210b37ab24d85aab4b5758c4aeb36466406",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0085_weekly_activity_calendar",
+      "local": "0091_upstream_0085_weekly_activity_calendar",
+      "upstreamWhen": 1795690524895,
+      "localWhen": 1795690524895,
+      "upstreamSha256": "7590180453b076af4eb2d7396c5fc1990527f33f27789481cc5087c572cdad7f",
+      "localSha256": "7590180453b076af4eb2d7396c5fc1990527f33f27789481cc5087c572cdad7f",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0086_unified_battle_vitals",
+      "local": "0092_upstream_0086_unified_battle_vitals",
+      "upstreamWhen": 1795765808456,
+      "localWhen": 1795765808456,
+      "upstreamSha256": "8b0a9888e7b3d6e1f4faff58cf28b9e28ff2a2fa63cb906e1fbc3dc73fb34ab5",
+      "localSha256": "8b0a9888e7b3d6e1f4faff58cf28b9e28ff2a2fa63cb906e1fbc3dc73fb34ab5",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0087_remove_ancient_demon_invasion_replays",
+      "local": "0093_upstream_0087_remove_ancient_demon_invasion_replays",
+      "upstreamWhen": 1795787853862,
+      "localWhen": 1795787853862,
+      "upstreamSha256": "57bf01a27fe286671d3a1cdbabc188869dccaf5fefcfeec63e7fb12b8b865a70",
+      "localSha256": "57bf01a27fe286671d3a1cdbabc188869dccaf5fefcfeec63e7fb12b8b865a70",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0088_cultivator_avatars",
+      "local": "0094_upstream_0088_cultivator_avatars",
+      "upstreamWhen": 1795848232752,
+      "localWhen": 1795848232752,
+      "upstreamSha256": "86f35fb36cc4db3f820e434808a9bddaf7115211e2444519f05c2b6bdf091761",
+      "localSha256": "86f35fb36cc4db3f820e434808a9bddaf7115211e2444519f05c2b6bdf091761",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0089_cultivator_avatar_likes",
+      "local": "0095_upstream_0089_cultivator_avatar_likes",
+      "upstreamWhen": 1795945815439,
+      "localWhen": 1795945815439,
+      "upstreamSha256": "30a10e5a0d3799e34f2d2b306e9c51eaef21360381eda146539a75b809c96813",
+      "localSha256": "30a10e5a0d3799e34f2d2b306e9c51eaef21360381eda146539a75b809c96813",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0090_cultivator_avatar_trash",
+      "local": "0096_upstream_0090_cultivator_avatar_trash",
+      "upstreamWhen": 1796099244630,
+      "localWhen": 1796099244630,
+      "upstreamSha256": "cf1c1f8907d492e2c99d3d7cf11e32a010a71b65f86170aae09a4c72a4e4e987",
+      "localSha256": "cf1c1f8907d492e2c99d3d7cf11e32a010a71b65f86170aae09a4c72a4e4e987",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0091_cultivator_attribute_plans",
+      "local": "0097_upstream_0091_cultivator_attribute_plans",
+      "upstreamWhen": 1796099324785,
+      "localWhen": 1796099324785,
+      "upstreamSha256": "a58450009377b2f6479e0bae4d0aaca0de710f3740055688fd463f7ce9334f08",
+      "localSha256": "a58450009377b2f6479e0bae4d0aaca0de710f3740055688fd463f7ce9334f08",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0092_invasion_enemy_content_revision",
+      "local": "0098_upstream_0092_invasion_enemy_content_revision",
+      "upstreamWhen": 1796290068662,
+      "localWhen": 1796290068662,
+      "upstreamSha256": "f57365b3674cd648816c4822d60cd628d13c13e4e4b3b262e9119635a5275c9d",
+      "localSha256": "f57365b3674cd648816c4822d60cd628d13c13e4e4b3b262e9119635a5275c9d",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0093_combat_activity_indexes",
+      "local": "0099_upstream_0093_combat_activity_indexes",
+      "upstreamWhen": 1796294603754,
+      "localWhen": 1796294603754,
+      "upstreamSha256": "6e7440c3602ca195755e06411791ed67e442f098c887509fd66f8a04daaf304d",
+      "localSha256": "6e7440c3602ca195755e06411791ed67e442f098c887509fd66f8a04daaf304d",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0094_history_retention_and_legacy_retirement",
+      "local": "0100_upstream_0094_history_retention_and_legacy_retirement",
+      "upstreamWhen": 1796299596282,
+      "localWhen": 1796299596282,
+      "upstreamSha256": "935bc4baf1e3e0effcef18bbf504380d6f7636c07e7983d6d76568507337fb20",
+      "localSha256": "6d77036e7a6636448d277debef2c722b37c9bf705bb33f1b7e64e0b7fea76ec2",
+      "adaptedForLiveData": true
+    },
+    {
+      "upstream": "0095_party_formations",
+      "local": "0101_upstream_0095_party_formations",
+      "upstreamWhen": 1796312256151,
+      "localWhen": 1796312256151,
+      "upstreamSha256": "8f5a85eb0b8e9767d7c2d04a22e78fc71bd214c102a4260da340b6c6b7a2ae87",
+      "localSha256": "8f5a85eb0b8e9767d7c2d04a22e78fc71bd214c102a4260da340b6c6b7a2ae87",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0096_auction_matching",
+      "local": "0102_upstream_0096_auction_matching",
+      "upstreamWhen": 1796363572164,
+      "localWhen": 1796363572164,
+      "upstreamSha256": "1305c3bd1db30d8582e4e21f607a0686f835fc622d4a7cb9eee70d875e47aadc",
+      "localSha256": "1305c3bd1db30d8582e4e21f607a0686f835fc622d4a7cb9eee70d875e47aadc",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0097_friend_trades_and_message_ext",
+      "local": "0103_upstream_0097_friend_trades_and_message_ext",
+      "upstreamWhen": 1796398472007,
+      "localWhen": 1796398472007,
+      "upstreamSha256": "4ce69f5e9fe1b90a588a4dcccbcee24e86995c7906f4a4915d606a65e41e0b3a",
+      "localSha256": "4ce69f5e9fe1b90a588a4dcccbcee24e86995c7906f4a4915d606a65e41e0b3a",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0098_trade_invitation_inbox",
+      "local": "0104_upstream_0098_trade_invitation_inbox",
+      "upstreamWhen": 1796401181285,
+      "localWhen": 1796401181285,
+      "upstreamSha256": "80239bac773ff55e23383f5a5c4080b9a047153f95f2012dc66e64b736ef4560",
+      "localSha256": "80239bac773ff55e23383f5a5c4080b9a047153f95f2012dc66e64b736ef4560",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0099_friend_trade_daily_limit",
+      "local": "0105_upstream_0099_friend_trade_daily_limit",
+      "upstreamWhen": 1796404625703,
+      "localWhen": 1796404625703,
+      "upstreamSha256": "20e122738c8679f50d62353b378aae0f34630fb7d1d7312be137c98c0e8247ad",
+      "localSha256": "20e122738c8679f50d62353b378aae0f34630fb7d1d7312be137c98c0e8247ad",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0100_play_verification",
+      "local": "0106_upstream_0100_play_verification",
+      "upstreamWhen": 1796455499064,
+      "localWhen": 1796455499064,
+      "upstreamSha256": "0d9cd7db9a5735d852e9f4d67dd65ba195b2f296b44d06f094a2f629a5055d24",
+      "localSha256": "0d9cd7db9a5735d852e9f4d67dd65ba195b2f296b44d06f094a2f629a5055d24",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0101_wanderer_item_sales",
+      "local": "0107_upstream_0101_wanderer_item_sales",
+      "upstreamWhen": 1796470335658,
+      "localWhen": 1796470335658,
+      "upstreamSha256": "4f3235f570d11fa0bf9f3ca5a61e8030581419521018455faea63d267edc1ca5",
+      "localSha256": "4f3235f570d11fa0bf9f3ca5a61e8030581419521018455faea63d267edc1ca5",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0102_frozen_enemy_plans",
+      "local": "0108_upstream_0102_frozen_enemy_plans",
+      "upstreamWhen": 1796540675452,
+      "localWhen": 1796540675452,
+      "upstreamSha256": "30898c045bf02a2d5bd0d0b7fbaabbc3d71700551a7b9ee27e68f9fa0cb028b9",
+      "localSha256": "30898c045bf02a2d5bd0d0b7fbaabbc3d71700551a7b9ee27e68f9fa0cb028b9",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0103_baixiao_cap_verification",
+      "local": "0109_upstream_0103_baixiao_cap_verification",
+      "upstreamWhen": 1796617500195,
+      "localWhen": 1796617500195,
+      "upstreamSha256": "96992cf2e8db9d0c711d606eeadbbb8b4f5c9eb91f2b47f734e370bc645d94be",
+      "localSha256": "96992cf2e8db9d0c711d606eeadbbb8b4f5c9eb91f2b47f734e370bc645d94be",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0104_captcha_events",
+      "local": "0110_upstream_0104_captcha_events",
+      "upstreamWhen": 1796631699574,
+      "localWhen": 1796631699574,
+      "upstreamSha256": "95ef179bdb79e2ef0b148235ee62545de87e59baba79b9c022310eee2ea6f3e7",
+      "localSha256": "95ef179bdb79e2ef0b148235ee62545de87e59baba79b9c022310eee2ea6f3e7",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0105_wanderer_bag_purchases",
+      "local": "0111_upstream_0105_wanderer_bag_purchases",
+      "upstreamWhen": 1796962880330,
+      "localWhen": 1796962880330,
+      "upstreamSha256": "a1f69d65412c4fbe9e94bc1b77b1a8946bc1d99427d434908c8ecd688180ee02",
+      "localSha256": "a1f69d65412c4fbe9e94bc1b77b1a8946bc1d99427d434908c8ecd688180ee02",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0106_red_packet_max_realm",
+      "local": "0112_upstream_0106_red_packet_max_realm",
+      "upstreamWhen": 1797408051151,
+      "localWhen": 1797408051151,
+      "upstreamSha256": "717de3d366c23eae6ee89b23fb6f242f203e5b3497fabe4be808c13aa3dbe04d",
+      "localSha256": "717de3d366c23eae6ee89b23fb6f242f203e5b3497fabe4be808c13aa3dbe04d",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0107_dungeon_quick_unlocks",
+      "local": "0113_upstream_0107_dungeon_quick_unlocks",
+      "upstreamWhen": 1797490593924,
+      "localWhen": 1797490593924,
+      "upstreamSha256": "8828b30d528a384be6c907539193d96773f52867578c5828f779febecfb19ced",
+      "localSha256": "8828b30d528a384be6c907539193d96773f52867578c5828f779febecfb19ced",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0108_shop_analytics",
+      "local": "0114_upstream_0108_shop_analytics",
+      "upstreamWhen": 1797500628130,
+      "localWhen": 1797500628130,
+      "upstreamSha256": "ad3c930f212ee6c6693864a2939d713df19f26fa1ad1f679a8ccfe02aee2dcea",
+      "localSha256": "ad3c930f212ee6c6693864a2939d713df19f26fa1ad1f679a8ccfe02aee2dcea",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0109_auto_strategy_shares",
+      "local": "0115_upstream_0109_auto_strategy_shares",
+      "upstreamWhen": 1797512540069,
+      "localWhen": 1797512540069,
+      "upstreamSha256": "dcbcb3b7384fe0ba9f131a2b65b34aedf9507cfa821105484dac4640be8d8116",
+      "localSha256": "dcbcb3b7384fe0ba9f131a2b65b34aedf9507cfa821105484dac4640be8d8116",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0110_player_acquisitions",
+      "local": "0116_upstream_0110_player_acquisitions",
+      "upstreamWhen": 1797562551720,
+      "localWhen": 1797562551720,
+      "upstreamSha256": "8c1c805ae41322e77ac05d4393d8dfc02256ab4384dfd6fbf7ddbc10a4641509",
+      "localSha256": "8c1c805ae41322e77ac05d4393d8dfc02256ab4384dfd6fbf7ddbc10a4641509",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0111_player_growth",
+      "local": "0117_upstream_0111_player_growth",
+      "upstreamWhen": 1797580629688,
+      "localWhen": 1797580629688,
+      "upstreamSha256": "89d44fc25162c409fb2fdb0896fd5371e9ea69018a5cbdf16423fdb08274aabb",
+      "localSha256": "89d44fc25162c409fb2fdb0896fd5371e9ea69018a5cbdf16423fdb08274aabb",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0112_subscription_grants",
+      "local": "0118_upstream_0112_subscription_grants",
+      "upstreamWhen": 1797826375933,
+      "localWhen": 1797826375933,
+      "upstreamSha256": "1ec0486761d0924ce0e01e25a61a92d149fc6493f6d55e0325b73f22b7616c1d",
+      "localSha256": "1ec0486761d0924ce0e01e25a61a92d149fc6493f6d55e0325b73f22b7616c1d",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0113_role_subscription_cutover",
+      "local": "0119_upstream_0113_role_subscription_cutover",
+      "upstreamWhen": 1797826384419,
+      "localWhen": 1797826384419,
+      "upstreamSha256": "e5495bf3cca28ebad8693a922f5735a4c5eac4a9082f50eab7a5075a8e313de3",
+      "localSha256": "e5495bf3cca28ebad8693a922f5735a4c5eac4a9082f50eab7a5075a8e313de3",
+      "adaptedForLiveData": false
+    },
+    {
+      "upstream": "0114_share_snapshots",
+      "local": "0120_upstream_0114_share_snapshots",
+      "upstreamWhen": 1797843531200,
+      "localWhen": 1797843531200,
+      "upstreamSha256": "47d93e5f8c1d231b7ace04a8f66d06b0e9f6914b63e4a209088fc1775dc95d60",
+      "localSha256": "47d93e5f8c1d231b7ace04a8f66d06b0e9f6914b63e4a209088fc1775dc95d60",
+      "adaptedForLiveData": false
+    }
+  ]
+}

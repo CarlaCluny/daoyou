@@ -1,0 +1,473 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 21,
+  "baseSkillIds": [
+    "jiujie.skill.thunder_prison",
+    "jiujie.skill.fivefold_judgment",
+    "jiujie.skill.sky_rumble",
+    "jiujie.skill.clarity_rite",
+    "jiujie.skill.draw_lightning",
+    "jiujie.skill.twin_thunder",
+    "jiujie.skill.heavenly_tribulation"
+  ],
+  "skills": [
+    {
+      "id": "jiujie.skill.thunder_prison",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.thunder_prison"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "0.6 * skillLevel"
+            }
+          ]
+        }
+      ],
+      "name": "万钧雷狱",
+      "school": "jiujie",
+      "description": "对至多5名敌人造成[[法术伤害]]。心法达到50、70级时，目标上限增至6、7名。达到90级时，对[[首目标]]施加1层[[劫痕]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "maxSelected": 1,
+        "count": "5 + (skillLevel >= 50) + (skillLevel >= 70)"
+      },
+      "costMp": "40 * targets",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "1.3 * skillLevel",
+          "expandTargets": {
+            "count": "targets + actionFact.thundercloud_targets",
+            "recordActionTargets": true
+          },
+          "afterStrike": [
+            {
+              "type": "applyStatus",
+              "statusId": "jiujie.status.tribulation_mark",
+              "duration": 3,
+              "stackLimit": "3 + known.jiujie.passive.thunder_rework.inhibit",
+              "delivery": "attached",
+              "when": {
+                "targetSlot": "primary",
+                "expression": "skillLevel >= 90"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.fivefold_judgment",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.fivefold_judgment"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "1.5 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+            }
+          ]
+        }
+      ],
+      "name": "五雷天罚",
+      "school": "jiujie",
+      "description": "对1名敌人造成[[法术伤害]]，施加2层[[劫痕]]。每层使目标受到的[[治疗]]降低10%，通常最多3层。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 100,
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "3 * skillLevel",
+          "resultFactor": "(actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor",
+          "afterStrike": [
+            {
+              "type": "applyStatus",
+              "statusId": "jiujie.status.tribulation_mark",
+              "duration": 3,
+              "stacks": 2,
+              "stackLimit": "3 + known.jiujie.passive.thunder_rework.inhibit",
+              "delivery": "attached"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.sky_rumble",
+      "name": "震霄雷音",
+      "school": "jiujie",
+      "description": "以雷音震击敌方全体，造成[[法术伤害]]并削减各目标法力。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all"
+      },
+      "costMp": "60 + 20 * targets",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.1,
+          "power": "15 * skillLevel",
+          "defenseIgnore": 1,
+          "afterStrike": [
+            {
+              "type": "damageMp",
+              "power": "0.1 * hpDamage * (1 + 0.2 * known.jiujie.passive.thunder_rework.control)",
+              "allowDowned": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.clarity_rite",
+      "name": "宁心诀",
+      "school": "jiujie",
+      "description": "净去1名友方可被解除的异常。净化成功后，3回合内自身下次可触发[[法术连击]]的攻击法术必定连击。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "costMp": 100,
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "categories": [
+                "control",
+                "debuff",
+                "dot"
+              ]
+            }
+          },
+          "afterChanged": [
+            {
+              "type": "applyStatus",
+              "statusId": "jiujie.status.clarity",
+              "duration": 3,
+              "self": true,
+              "when": {
+                "expression": "changedStatusCount > 0"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.draw_lightning",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "requireStatusIds": ["jiujie.status.lightning"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "floor(skillLevel / 2) * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+            }
+          ]
+        }
+      ],
+      "name": "引雷入体",
+      "school": "jiujie",
+      "description": "引劫雷入体，提高自身的[[法术连击]]概率和[[法术伤害]]结果，持续6回合。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "costMp": 80,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "jiujie.status.lightning",
+          "duration": 6,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.twin_thunder",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.twin_thunder"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "skillLevel"
+            }
+          ]
+        }
+      ],
+      "name": "阴阳双霆",
+      "school": "jiujie",
+      "description": "对1名敌人连续造成[[法术伤害]]。先降下[[青霆]]，伤害为偶数时追加[[紫霆]]，[[紫霆]]伤害为奇数时再追加[[青霆]]。每轮最多6道。触发[[法术连击]]时，再从[[青霆]]开始攻击1轮。下回合[[休息]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 120,
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "resolutionEffects": [
+        {"type": "applyStatus", "statusId": "jiujie.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "hits": 6,
+          "power": "2 * skillLevel",
+          "coeff": 1.3,
+          "continueAfterStrike": "strikeDamage + strikeSegment - 2 * floor((strikeDamage + strikeSegment) / 2)",
+          "afterStrike": [
+            {
+              "type": "emitMechanic",
+              "mechanicId": "jiujie.skill.twin_thunder.cyan",
+              "name": "青霆",
+              "when": {
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 1"
+              }
+            },
+            {
+              "type": "emitMechanic",
+              "mechanicId": "jiujie.skill.twin_thunder.violet",
+              "name": "紫霆",
+              "when": {
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 0"
+              }
+            },
+            {
+              "type": "modifyFact",
+              "key": "blueThunderCount",
+              "scope": "action",
+              "valueType": "integer",
+              "value": "actionFact.blueThunderCount + 1",
+              "when": {
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.heavenly_tribulation",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.heavenly_tribulation"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "0.6 * sourceSkillLevel.jiujie.skill.thunder_prison * (1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp)))"
+            }
+          ]
+        }
+      ],
+      "name": "渡劫天雷",
+      "school": "jiujie",
+      "description": "消耗130点[[战意]]，对至多7名敌人造成[[法术伤害]]。目标剩余法力比例越低，伤害越高。额外伤害上限为100%，6卷心法的最低等级达到70、90级时，分别提高至130%、150%。下回合[[休息]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all",
+        "count": 7
+      },
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      },
+      "resolutionEffects": [
+        {"type": "applyStatus", "statusId": "jiujie.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "equipmentRageDiscount": true,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "1.5 * sourceSkillLevel.jiujie.skill.thunder_prison",
+          "resultFactor": "1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp))"
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.thunder_edict",
+      "name": "断脉雷敕",
+      "school": "jiujie",
+      "description": "对1名敌人施加3回合[[断脉]]。期间目标受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。冷却8回合。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 60,
+      "cooldownRounds": 8,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "jiujie.status.severed_meridians",
+          "duration": 3
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "jiujie.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
+    {
+      "id": "jiujie.status.tribulation_mark",
+      "kind": "jiujie.status.tribulation_mark",
+      "name": "劫痕",
+      "category": "debuff",
+      "description": "每层使受到的[[治疗]]降低10%，通常最多3层。",
+      "dispellable": true,
+      "maxStacks": 4,
+      "healTakenPerStack": 0.1
+    },
+    {
+      "id": "jiujie.status.clarity",
+      "kind": "jiujie.status.clarity",
+      "name": "澄心",
+      "category": "buff",
+      "description": "净化成功后获得。下次可触发[[法术连击]]的攻击法术必定连击。",
+      "dispellable": true
+    },
+    {
+      "id": "jiujie.status.lightning",
+      "kind": "jiujie.status.lightning",
+      "name": "引雷入体",
+      "category": "buff",
+      "description": "提高[[法术连击]]概率和[[法术伤害]]结果。",
+      "dispellable": true,
+      "snapshotModifiers": true,
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": "min(0.2, 0.05 + skillLevel * 0.00125)",
+          "when": {
+            "requireKind": "spell"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.status.severed_meridians",
+      "kind": "jiujie.status.severed_meridians",
+      "name": "断脉",
+      "category": "debuff",
+      "description": "[[断脉]]期间，受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。",
+      "sourceBound": true,
+      "dispellable": true,
+      "modifiers": [
+        {
+          "allDamageTakenBonus": 0.15
+        }
+      ]
+    }
+  ]
+}

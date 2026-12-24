@@ -1,0 +1,59 @@
+import type {
+  DungeonMaterialSelection,
+  DungeonOptionCost,
+} from '@daoyou/game-domain/dungeon';
+import type { ResourceOperation } from '@daoyou/game-domain/resources';
+import { consumeDungeonMaterials } from '@daoyou/game-rules/dungeon';
+import {
+  inventoryItemOf,
+  saveInventoryPlan,
+} from '@server/inventory/operations.js';
+import type { DbExecutor, DbTransaction } from '@server/lib/drizzle/db.js';
+import { inventoryItems } from '@server/lib/drizzle/schema.js';
+import { resourceEngine } from '@server/player/application/state/ResourceEngine.js';
+import { and, eq } from 'drizzle-orm';
+
+async function materialPlan(
+  owner: string,
+  costs: DungeonOptionCost[],
+  q: DbExecutor,
+  selections: DungeonMaterialSelection[],
+) {
+  const before = costs.some((cost) => cost.type === 'material')
+    ? (
+        await q
+          .select()
+          .from(inventoryItems)
+          .where(
+            and(
+              eq(inventoryItems.cultivatorId, owner),
+              eq(inventoryItems.location, 'bag'),
+            ),
+          )
+      ).map(inventoryItemOf)
+    : [];
+  return { before, after: consumeDungeonMaterials(before, costs, selections) };
+}
+const resourceCosts = (costs: DungeonOptionCost[]) =>
+  costs.filter((cost) => cost.type !== 'material') as ResourceOperation[];
+
+/** Caller holds the character lock; costs and the dungeon ledger commit in the same transaction. */
+export async function applyDungeonCosts(
+  userId: string,
+  owner: string,
+  costs: DungeonOptionCost[],
+  tx: DbTransaction,
+  selections: DungeonMaterialSelection[] = [],
+) {
+  const { before, after } = await materialPlan(owner, costs, tx, selections);
+  const result = await resourceEngine.applyInTransaction({
+    userId,
+    cultivatorId: owner,
+    consume: resourceCosts(costs),
+    tx,
+  });
+  if (!result.success)
+    throw new Error(result.errors?.join('; ') || '资源消耗失败');
+  await saveInventoryPlan(owner, before, after, tx);
+  return result;
+}

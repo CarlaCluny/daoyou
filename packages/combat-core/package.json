@@ -1,0 +1,29 @@
+{
+  "name": "@daoyou/combat-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./definitions": "./dist/definitions.js",
+    "./enums": "./dist/enums.js",
+    "./expr": "./dist/expr.js",
+    "./memory": "./dist/memory.js",
+    "./read-model": "./dist/read-model.js",
+    ".": "./dist/index.js",
+    "./rng": "./dist/rng.js",
+    "./seal": "./dist/seal.js",
+    "./session": "./dist/session.js",
+    "./types": "./dist/types.js",
+    "./units": "./dist/units.js",
+    "./when": "./dist/when.js",
+    "./constants": "./dist/constants.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. packages/combat-core/src"
+  }
+}

@@ -1,0 +1,200 @@
+import { restoresPersonalQi } from '@daoyou/game-content/secret-realms/pill';
+import { TRADE_RESET_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
+import { getOrInitCultivationProgress } from '@daoyou/game-rules/cultivation';
+import {
+  isAttributeResetTalismanScenario,
+  isSectMeridianResetTalismanScenario,
+} from '@daoyou/game-content/consumables';
+import { RESOURCE_DATA_SCHEMAS } from '@server/lib/resources/schemas.js';
+import { type ResourceChangeDescriptor, type ResourceDataMap } from '@daoyou/contracts/resources';
+import { isTalismanConsumable } from '@daoyou/game-domain/consumables';
+import type { RealmStage, RealmType } from '@daoyou/constants/realms';
+import type {
+  Consumable,
+  CultivationProgress,
+  Cultivator,
+} from '@daoyou/game-domain/character';
+import {
+  qiCurrencyPatch,
+} from '@server/cultivator/application/QiResourceChanges.js';
+
+export function conditionChangesAfterConsumable(args: {
+  consumable: Consumable;
+  remainingConsumable: Consumable | null;
+  state: {
+    condition: unknown;
+    cultivationProgress: unknown;
+    realm: RealmType;
+    realmStage: RealmStage;
+    spiritStones?: number;
+    qi?: number;
+    qiLastRefreshedAt?: Date | null;
+    vitality?: number;
+    strength?: number;
+    spirit?: number;
+    endurance?: number;
+    speed?: number;
+    willpower?: number;
+    unallocatedAttributePoints?: number;
+    lifespan?: number;
+    spiritualRoots?: Cultivator['spiritual_roots'];
+  };
+}): ResourceChangeDescriptor[] {
+  const changes: ResourceChangeDescriptor[] = [
+    {
+      resourceTopic: 'inventory.consumables',
+      eventType: 'inventory.consumable.used',
+      operation: 'invalidate',
+    },
+  ];
+  if (
+    isTalismanConsumable(args.consumable) &&
+    args.consumable.spec.scenario === TRADE_RESET_TALISMAN_SCENARIO
+  ) return changes;
+  if (
+    isTalismanConsumable(args.consumable) &&
+    isAttributeResetTalismanScenario(args.consumable.spec.scenario)
+  ) {
+    const attributes = {
+      vitality: args.state.vitality,
+      strength: args.state.strength,
+      spirit: args.state.spirit,
+      endurance: args.state.endurance,
+      speed: args.state.speed,
+      willpower: args.state.willpower,
+    };
+    if (Object.values(attributes).some((value) => typeof value !== 'number')) {
+      throw new Error('洗髓符结算缺少权威属性值');
+    }
+    changes.push({
+      resourceTopic: 'player.profile',
+      eventType: 'profile.attributes.reset',
+      payload: {
+        cultivator: {
+          attributes: {
+            vitality: attributes.vitality!,
+            strength: attributes.strength!,
+            spirit: attributes.spirit!,
+            endurance: attributes.endurance!,
+            speed: attributes.speed!,
+            willpower: attributes.willpower!,
+          },
+          unallocated_attribute_points: args.state.unallocatedAttributePoints,
+        },
+      },
+      operation: 'merge',
+    });
+  } else if (
+    isTalismanConsumable(args.consumable) &&
+    isSectMeridianResetTalismanScenario(args.consumable.spec.scenario)
+  ) {
+    changes.push({
+      resourceTopic: 'player.sect-combat',
+      eventType: 'combat_v6.meridian_nodes.reset',
+      operation: 'invalidate',
+    });
+  } else if (isTalismanConsumable(args.consumable) || restoresPersonalQi(args.consumable)) {
+    if (typeof args.state.qi !== 'number' || !args.state.qiLastRefreshedAt) {
+      throw new Error('聚灵符结算缺少权威灵气基线');
+    }
+    changes.push({
+      resourceTopic: 'player.currency',
+      eventType: 'currency.qi.changed',
+      operation: 'merge',
+      payload: {
+        spiritStones: args.state.spiritStones,
+        ...qiCurrencyPatch({
+          qiAfter: args.state.qi,
+          qiLastRefreshedAt: args.state.qiLastRefreshedAt.toISOString(),
+        }),
+      },
+    });
+  } else {
+    changes.push(
+      {
+        resourceTopic: 'player.condition',
+        eventType: 'condition.consumable.changed',
+        operation: 'replace',
+        payload: RESOURCE_DATA_SCHEMAS['player.condition'].parse(
+          args.state.condition,
+        ),
+      },
+      {
+        resourceTopic: 'player.progress',
+        eventType: 'progress.consumable.changed',
+        operation: 'replace',
+        payload: getOrInitCultivationProgress(
+          (args.state.cultivationProgress ?? {}) as CultivationProgress,
+          args.state.realm,
+          args.state.realmStage,
+        ),
+      },
+      {
+        resourceTopic: 'player.profile',
+        eventType: 'profile.consumable.changed',
+        operation: 'merge',
+        payload: {
+          cultivator: {
+            ...(typeof args.state.lifespan === 'number'
+              ? { lifespan: args.state.lifespan }
+              : {}),
+            ...(typeof args.state.vitality === 'number' &&
+            typeof args.state.strength === 'number' &&
+            typeof args.state.spirit === 'number' &&
+            typeof args.state.endurance === 'number' &&
+            typeof args.state.speed === 'number' &&
+            typeof args.state.willpower === 'number'
+              ? {
+                  attributes: {
+                    vitality: args.state.vitality,
+                    strength: args.state.strength,
+                    spirit: args.state.spirit,
+                    endurance: args.state.endurance,
+                    speed: args.state.speed,
+                    willpower: args.state.willpower,
+                  },
+                }
+              : {}),
+            ...(typeof args.state.unallocatedAttributePoints === 'number'
+              ? {
+                  unallocated_attribute_points:
+                    args.state.unallocatedAttributePoints,
+                }
+              : {}),
+            ...(args.state.spiritualRoots
+              ? { spiritual_roots: args.state.spiritualRoots }
+              : {}),
+          },
+        },
+      },
+    );
+  }
+  return changes;
+}
+
+export function innRecoveryChanges(args: {
+  condition: ResourceDataMap['player.condition'];
+  spiritStones: number;
+  progress: ResourceDataMap['player.progress'];
+}): ResourceChangeDescriptor[] {
+  return [
+    {
+      resourceTopic: 'player.condition',
+      eventType: 'condition.recovered',
+      operation: 'replace',
+      payload: args.condition,
+    },
+    {
+      resourceTopic: 'player.currency',
+      eventType: 'currency.spirit_stones.changed',
+      operation: 'merge',
+      payload: { spiritStones: args.spiritStones },
+    },
+    {
+      resourceTopic: 'player.progress',
+      eventType: 'progress.inn_recovery_adjusted',
+      operation: 'replace',
+      payload: args.progress,
+    },
+  ];
+}

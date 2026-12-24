@@ -1,0 +1,417 @@
+import type {
+  BattleState,
+  LineupUnit,
+  SkillDef,
+  StatusDef,
+} from '@daoyou/combat-core/types';
+import { statusesOf, canCollectCommand, isStanding } from '@daoyou/combat-core/units';
+import type { RealmType } from '@daoyou/constants/realms';
+import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
+import {
+  EXORCISM_SKILLS,
+  EXORCISM_STATUS_DEFS,
+} from '@daoyou/game-content/dungeon/exorcism';
+import { HUNT_SKILLS, HUNT_STATUSES } from '@daoyou/game-content/hunts';
+import type { CombatV6SectId } from '@daoyou/game-domain/combat';
+import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
+import {
+  INVASION_ROUND_LIMIT,
+  type InvasionCard,
+} from '@daoyou/game-domain/invasion';
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { projectBeastRoster } from '../beasts/projection.js';
+import { arenaBattle } from '../combat/arena.js';
+import { automaticCommands } from '../combat/auto.js';
+import { characterBattleSkills } from '../combat/projection/character-battle-skills.js';
+import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
+import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
+import { generateDaoEquipmentV1 } from '../equipment/generator.js';
+import { equipmentRealm } from '../equipment/realm.js';
+import { towerReferenceBuild } from '../tower/reference-fixtures.js';
+import { chooseInvasionEnemyCommands, compileInvasionEncounter, invasionCardDrop } from './index.js';
+
+const teams = [
+  ['lingxiao', 'xiaoyue', 'youdu', 'wanqiao'],
+  ['jiujie', 'tianyan', 'bailu', 'wuxiang'],
+  ['lingxiao', 'tianyan', 'jiujie', 'youdu'],
+] as const satisfies readonly (readonly CombatV6SectId[])[];
+
+const weeks = ['2026-11-30', '2026-12-07', '2026-12-14'] as const;
+const samplesByRealm = [
+  { realm: '金丹', weekOffset: 1 },
+  { realm: '渡劫', weekOffset: 0 },
+] as const;
+
+function sampleTeam(
+  realm: RealmType,
+  members: number,
+  style: number,
+  high: boolean,
+  lineup: readonly CombatV6SectId[] = teams[style],
+) {
+  const skills = new Map(
+    [...BEAST_SKILLS, ...HUNT_SKILLS, ...EXORCISM_SKILLS].map((skill) => [
+      skill.id,
+      skill,
+    ]),
+  );
+  const statuses = new Map(
+    [...BEAST_STATUS_DEFS, ...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS].map(
+      (status) => [status.id, status],
+    ),
+  );
+  const allies = lineup.slice(0, members).flatMap((sect, slot) => {
+    const player = towerReferenceBuild(sect, realm, high ? '圆满' : '中期');
+    const id = `00000000-0000-4000-8000-00000000000${slot + 1}`;
+    player.cultivator.id = id;
+    const pet = player.beasts!.beasts[0];
+    pet.ownerCultivatorId = id;
+    pet.id = `00000000-0000-4000-8000-00000000001${slot + 1}`;
+    player.beasts!.lineup.carriedBeastIds = [pet.id];
+    player.beasts!.lineup.leadBeastId = pet.id;
+    const initial = projectCharacterToCombatV6({ ...player, slot, side: 0 });
+    if (!initial.ok) throw new Error(JSON.stringify(initial.diagnostics));
+    if (high) {
+      const level = initial.unit.level;
+      const equipmentLevel = [170, 150, 130, 110, 90, 70, 50, 30, 10].find(
+        (candidate) => equipmentRealm(candidate).requiredLevel <= level,
+      )!;
+      for (const [equipmentSlot, item] of Object.entries(
+        player.equipment ?? {},
+      )) {
+        const generated = generateDaoEquipmentV1({
+          id: item.id,
+          templateId: item.templateId,
+          equipmentLevel,
+          baseQuality: 1,
+          seed: 128 + slot,
+          createdAt: item.createdAt,
+          generatorVersion: DAO_EQUIPMENT_GENERATOR_VERSION,
+        });
+        if (!generated.ok)
+          throw new Error(JSON.stringify(generated.diagnostics));
+        Object.assign(player.equipment!, {
+          [equipmentSlot]: generated.instance,
+        });
+      }
+    }
+    const projected = projectCharacterToCombatV6({ ...player, slot, side: 0 });
+    if (!projected.ok) throw new Error(JSON.stringify(projected.diagnostics));
+    for (const status of projected.statusDefs) statuses.set(status.id, status);
+    return [
+      characterBattleSkills(projected.unit, projected.skills, skills),
+      ...projectBeastRoster(
+        player.beasts,
+        id,
+        0,
+        slot,
+        projected.unit.level,
+        'full',
+      ),
+    ];
+  });
+  return {
+    allies,
+    skills: [...skills.values()],
+    statusDefs: [...statuses.values()],
+  };
+}
+
+function withDefinitions<T extends { id: string }>(base: T[], extra: T[] = []) {
+  return [
+    ...new Map([...base, ...extra].map((item) => [item.id, item])).values(),
+  ];
+}
+
+function submitReferenceCommands(
+  battle: ReturnType<typeof arenaBattle>,
+  state: BattleState,
+  skills: SkillDef[],
+  statusDefs: StatusDef[],
+  encounter: ReturnType<typeof compileInvasionEncounter> | undefined,
+  mode: 'auto' | 'deliberate' | 'defend',
+) {
+  const foes = state.units.filter(
+    (entry) => entry.side === 1 && isStanding(entry),
+  );
+  const charged = foes.some((entry) =>
+    statusesOf(entry).some(({ id }) => id === 'enemy.charged-sweep.ready'),
+  );
+  for (const owner of state.units.filter(
+    (unit) => unit.side === 0 && unit.kind === 'player',
+  )) {
+    for (const { unitId, command } of automaticCommands(
+      state,
+      owner.id,
+      skills,
+      (id) => battle.queryCommands(id),
+      { statusDefs },
+    )) {
+      if (mode === 'defend') {
+        battle.submit(unitId, { type: 'defend' });
+        continue;
+      }
+      const unit = state.units.find(({ id }) => id === unitId)!;
+      if (mode === 'deliberate' && encounter && isStanding(unit)) {
+        const options = battle.queryCommands(unitId);
+        const marked = statusesOf(unit).some(({ id }) => id === 'hunt.demon.mark');
+        if (
+          options.canDefend &&
+          (marked || charged) &&
+          unit.attrs.hp < unit.attrs.maxHp * 0.65
+        ) {
+          battle.submit(unitId, { type: 'defend' });
+          continue;
+        }
+        const skill =
+          command.type === 'skill'
+            ? (unit.skillOverrides[command.skillId] ??
+              skills.find(({ id }) => id === command.skillId))
+            : undefined;
+        const hit = skill?.effects.find(({ type }) => type === 'strike');
+        const physical =
+          command.type === 'attack' || (hit?.type === 'strike' && hit.kind === 'physical');
+        let legal: readonly string[] = [];
+        if (command.type === 'attack') legal = options.attackTargetIds;
+        else if (
+          command.type === 'skill' &&
+          skill?.targeting.side === 'enemy' &&
+          hit
+        )
+          legal =
+            options.skills.find(({ skillId }) => skillId === command.skillId)
+              ?.selectableTargetIds ?? [];
+        const priority = (target: (typeof foes)[number]) => {
+          const tags = new Set(
+            encounter.plans[target.id].actions.flatMap(
+              (action) => action.tags ?? [],
+            ),
+          );
+          const preparing = statusesOf(target).some(
+            ({ id }) =>
+              id === 'enemy.charged-spell.ready' ||
+              id === 'enemy.charged-sweep.ready',
+          );
+          const source = encounter.sources[target.id];
+          const defended =
+            (hit?.type !== 'strike' || hit.kind !== 'fixed') &&
+            source.kind === 'template' &&
+            source.traits?.some(
+              (trait) =>
+                trait ===
+                  (physical ? 'physical-resistant' : 'spell-resistant') ||
+                trait === 'dual-thin' ||
+                trait === 'dual-resistant',
+            );
+          return (
+            (preparing ? 3 : 0) +
+            (tags.has('control') ? 1.3 : 0) +
+            (tags.has('healing') ? 1.1 : 0) +
+            (tags.has('burst') ? 0.6 : 0) -
+            (defended ? 1.6 : 0) -
+            target.attrs.hp / target.attrs.maxHp
+          );
+        };
+        const targets = foes
+          .filter(({ id }) => legal.includes(id))
+          .sort((a, b) => priority(b) - priority(a));
+        if (targets.length && command.type === 'attack') {
+          battle.submit(unitId, { ...command, target: targets[0].id });
+          continue;
+        }
+        if (targets.length && command.type === 'skill') {
+          battle.submit(unitId, {
+            ...command,
+            targets: targets
+              .slice(0, command.targets.length)
+              .map(({ id }) => id),
+          });
+          continue;
+        }
+      }
+      battle.submit(unitId, command);
+    }
+  }
+}
+
+function simulateRun(
+  realm: RealmType,
+  members: number,
+  style: number,
+  high: boolean,
+  week: string,
+) {
+  const { allies, skills, statusDefs } = sampleTeam(
+    realm,
+    members,
+    style,
+    high,
+  );
+  const suppliesPerUnit = high ? 15 : 9;
+  const supplies = new Map(allies.map((unit) => [unit.id!, suppliesPerUnit]));
+  const rounds: number[] = [];
+  let card: InvasionCard | undefined;
+  let carry = allies;
+  for (let wave = 1; wave <= 60; wave++) {
+    const invasion = {
+      teamId: 'balance',
+      wave,
+      endsAt: 0,
+    };
+    const seed = createHash('sha256')
+      .update(`invasion:battle:${week}:${wave}`)
+      .digest()
+      .readUInt32LE();
+    const generationSeed = createHash('sha256')
+      .update(`invasion:enemies:${week}:${realm}:${wave}`)
+      .digest()
+      .readUInt32LE();
+    const encounter = compileInvasionEncounter(realm, wave, generationSeed);
+    const battleSkills = withDefinitions(skills, encounter.skills);
+    const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
+    const battle = arenaBattle({
+      invasion,
+      seed,
+      skills: battleSkills,
+      statusDefs: battleStatuses,
+      units: [
+        ...carry.map((unit) =>
+          card && unit.kind === 'player'
+            ? {
+                ...unit,
+                passives: [...(unit.passives ?? []), `invasion.card.${card}`],
+              }
+            : unit,
+        ),
+        ...encounter.units,
+      ],
+    });
+    while (!battle.finished) {
+      const state = battle.snapshot();
+      const enemies = state.units.filter(
+        (unit) => unit.side === 1 && canCollectCommand(unit, true),
+      ).map((unit) => ({
+        unit,
+        plan: encounter.plans[unit.id],
+        source: encounter.sources[unit.id],
+      }));
+      for (const { unitId, command } of chooseInvasionEnemyCommands(
+        state, enemies, (id) => battle.queryCommands(id, 'preselect'),
+      )) battle.submit(unitId, command);
+      submitReferenceCommands(
+        battle,
+        state,
+        battleSkills,
+        battleStatuses,
+        encounter,
+        high ? 'deliberate' : 'auto',
+      );
+      battle.lockAndResolve();
+    }
+    const result = battle.snapshot();
+    if (result.result?.winner !== 0)
+      return {
+        cleared: wave - 1,
+        rounds,
+        failedRound: result.round,
+        reason: result.result?.reason,
+      };
+    rounds.push(result.round);
+    const roll = createHash('sha256')
+      .update(`invasion:card:${week}:${wave}`)
+      .digest();
+    card = invasionCardDrop(
+      roll.readUInt32LE(0) / 2 ** 32,
+      roll.readUInt32LE(4) / 2 ** 32,
+      wave,
+    );
+    carry = allies.map((unit): LineupUnit => {
+      const after = result.units.find(({ id }) => id === unit.id)!;
+      const { maxHp, maxMp } = unit.attrs;
+      const health = isStanding(after) ? after.attrs.hp : 0;
+      // Give characters the full 30-second rest window. Pet treatment is a
+      // separate limited supply in the sample; it does not recover naturally.
+      const player = unit.kind === 'player';
+      const hp =
+        health +
+        (player
+          ? Math.floor((maxHp! * NATURAL_RECOVERY_CONFIG.hpPerHour) / 120)
+          : 0);
+      const mp =
+        after.attrs.mp +
+        (player
+          ? Math.floor((maxMp! * NATURAL_RECOVERY_CONFIG.mpPerHour) / 120)
+          : 0);
+      const stock = supplies.get(unit.id!)!;
+      const useSupply =
+        stock > 0 &&
+        (!player || hp > 0) &&
+        (hp / maxHp! < 0.72 || mp / maxMp! < 0.55);
+      if (useSupply) supplies.set(unit.id!, stock - 1);
+      return {
+        ...unit,
+        attrs: {
+          ...unit.attrs,
+          hp: Math.min(maxHp!, hp + (useSupply ? Math.floor(maxHp! * 0.4) : 0)),
+          mp: Math.min(maxMp!, mp + (useSupply ? Math.floor(maxMp! * 0.4) : 0)),
+        },
+      };
+    });
+    if (carry.some((unit) => unit.kind === 'player' && unit.attrs.hp <= 0))
+      return { cleared: wave, rounds, failedRound: 0, reason: 'admission' };
+  }
+  return { cleared: 60, rounds, failedRound: 0, reason: 'sample-ceiling' };
+}
+
+function median(samples: number[]) {
+  const ordered = samples.toSorted((a, b) => a - b);
+  return (
+    (ordered[Math.floor((ordered.length - 1) / 2)] +
+      ordered[Math.floor(ordered.length / 2)]) /
+    2
+  );
+}
+
+describe('古魔连续波次定标', () => {
+  it('同一敌阵下，高配构筑与更多队员可以推进更深', () => {
+    const byPartySize = [2, 3, 4].map((members) => {
+      const results = [false, true].map((high) => {
+        const samples = samplesByRealm.flatMap(({ realm, weekOffset }) =>
+          teams.map((_, style) =>
+            simulateRun(
+              realm,
+              members,
+              style,
+              high,
+              weeks[(style + weekOffset) % weeks.length],
+            ),
+          ),
+        );
+        return {
+          median: median(samples.map(({ cleared }) => cleared)),
+          samples,
+        };
+      });
+      const [standard, high] = results;
+      expect(high.median, `${members} 人队的高配构筑`).toBeGreaterThan(
+        standard.median,
+      );
+      expect(
+        results.every(({ samples }) =>
+          samples.every(
+            ({ rounds, failedRound }) =>
+              failedRound <= INVASION_ROUND_LIMIT &&
+              rounds.every((round) => round <= INVASION_ROUND_LIMIT),
+          ),
+        ),
+      ).toBe(true);
+      return { standard: standard.median, high: high.median };
+    });
+    const [duo, trio, full] = byPartySize;
+    expect(trio.standard).toBeGreaterThan(duo.standard);
+    expect(full.standard).toBeGreaterThan(trio.standard);
+    expect(trio.high).toBeGreaterThan(duo.high);
+    expect(full.high).toBeGreaterThan(trio.high);
+  }, 120_000);
+});

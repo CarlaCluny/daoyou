@@ -1,9 +1,9 @@
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 type SponsorTier = {
   id: string;
   name: string;
-  description: string;
   order: number;
 };
 
@@ -22,7 +22,6 @@ type Sponsor = {
 type SponsorData = {
   version: 1;
   updatedAt: string;
-  sponsorUrl: string;
   tiers: SponsorTier[];
   sponsors: Sponsor[];
   anonymous: {
@@ -30,7 +29,7 @@ type SponsorData = {
   };
 };
 
-const repositoryRoot = resolve(import.meta.dir, '..');
+const repositoryRoot = resolve(import.meta.dirname, '..');
 const dataPath = resolve(repositoryRoot, 'docs/sponsors.json');
 const outputPath = resolve(repositoryRoot, 'SPONSORS.md');
 const checkOnly = process.argv.includes('--check');
@@ -97,9 +96,6 @@ function parseSponsorData(value: unknown): SponsorData {
     fail('updatedAt 必须使用 YYYY-MM-DD 格式');
   }
 
-  const sponsorUrl = requireString(value, 'sponsorUrl');
-  validateUrl(sponsorUrl, 'sponsorUrl');
-
   if (!Array.isArray(value.tiers)) fail('tiers 必须是数组');
   const tierIds = new Set<string>();
   const tierOrders = new Set<number>();
@@ -107,18 +103,13 @@ function parseSponsorData(value: unknown): SponsorData {
     if (!isRecord(item)) fail(`tiers[${index}] 必须是对象`);
     const id = requireString(item, 'id', `tiers[${index}].id`);
     const name = requireString(item, 'name', `tiers[${index}].name`);
-    const description = requireString(
-      item,
-      'description',
-      `tiers[${index}].description`,
-    );
     const order = item.order;
     if (!Number.isInteger(order)) fail(`tiers[${index}].order 必须是整数`);
     if (tierIds.has(id)) fail(`tier id 重复：${id}`);
     if (tierOrders.has(order as number)) fail(`tier order 重复：${order}`);
     tierIds.add(id);
     tierOrders.add(order as number);
-    return { id, name, description, order: order as number };
+    return { id, name, order: order as number };
   });
 
   if (!Array.isArray(value.sponsors)) fail('sponsors 必须是数组');
@@ -172,7 +163,6 @@ function parseSponsorData(value: unknown): SponsorData {
   return {
     version: 1,
     updatedAt,
-    sponsorUrl,
     tiers,
     sponsors,
     anonymous: { activeCount: activeCount as number },
@@ -233,8 +223,6 @@ function renderSponsorGroups(
     lines.push(
       `### ${escapeMarkdown(tier.name)}`,
       '',
-      tier.description,
-      '',
       '| 头像 | 赞助人 | 贺词 | 支持时间 |',
       '| :-: | --- | --- | --- |',
     );
@@ -252,74 +240,36 @@ function renderSponsorGroups(
 
 function renderSponsors(data: SponsorData): string {
   const lines = [
-    '# 赞助与鸣谢',
+    '# 赞助名单',
     '',
-    '上游项目资料：感谢每一位帮助《万界道友》持续维护与成长的道友。新的赞助统一通过爱发电进行，既有历史记录继续保留。',
+    '> 上游项目资料：以下署名、赞助渠道及记录属于 ChurchTao/Daoyou，与万界道友•衍极界的运营身份分开说明。',
     '',
-    '> 本页自动生成，请勿直接编辑。同步爱发电运行 `bun run sponsors:sync`；仅更新历史名单时运行 `bun run sponsors:render`。',
+    '![赞助名单](sponsorkit/sponsors.svg)',
     '',
-    `最后更新：${data.updatedAt}`,
-    '',
-    '## 爱发电赞助人',
-    '',
-    `[![爱发电赞助人名单](sponsorkit/sponsors.svg)](${data.sponsorUrl})`,
-    '',
-    '爱发电记录由 SponsorKit 同步；当前赞助与“此间有名”会按状态自动分组。',
-    '',
-    '## 此间有名 · 历史赞助',
+    '## 历史赞助名单',
     '',
     ...renderSponsorGroups(data.sponsors, data.tiers),
   ];
 
   if (data.anonymous.activeCount > 0) {
-    lines.push(
-      '',
-      `另有 ${data.anonymous.activeCount} 位匿名道友正在支持项目。`,
-    );
+    lines.push('', `匿名道友：${data.anonymous.activeCount} 位`);
   }
 
-  lines.push(
-    '',
-    '## 赞助项目',
-    '',
-    '如果你愿意帮助项目承担服务器、AI 服务和持续开发成本，请通过爱发电支持。项目不再提供或推荐其他单独打赏渠道。',
-    '',
-  );
-
-  if (data.sponsorUrl) {
-    lines.push(
-      `[前往赞助页面](${data.sponsorUrl}) · [了解赞助流程](SPONSORING.md)`,
-    );
-  } else {
-    lines.push('[了解赞助流程](SPONSORING.md)');
-  }
-
-  lines.push(
-    '',
-    '## 展示与隐私',
-    '',
-    '- 爱发电赞助人按平台提供的公开昵称和头像展示；历史名单只保留既有公开记录。',
-    '- 不公开真实姓名、支付账号、订单号、支付记录或赞助金额。',
-    '- 同一档位内按开始赞助时间排序，不按金额排名。',
-    '- 如需修改或移除公开信息，请联系项目维护者。',
-    '',
-  );
-
-  return lines.join('\n');
+  return lines.join('\n') + '\n';
 }
 
-const rawData = await Bun.file(dataPath).json();
+const rawData = JSON.parse(await readFile(dataPath, 'utf8'));
 const rendered = renderSponsors(parseSponsorData(rawData));
 
 if (checkOnly) {
-  const current = await Bun.file(outputPath).text();
+  const current = await readFile(outputPath, 'utf8');
   if (current !== rendered) {
     fail(
-      'SPONSORS.md 与 docs/sponsors.json 不同步，请运行 bun run sponsors:render',
+      'SPONSORS.md 与 docs/sponsors.json 不同步，请运行 pnpm run sponsors:render',
     );
   }
   console.log('赞助人数据和 SPONSORS.md 已同步。');
 } else {
-  await Bun.write(outputPath, rendered);
+  await writeFile(outputPath, rendered, 'utf8');
   console.log('已更新 SPONSORS.md。');
 }

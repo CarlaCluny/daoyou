@@ -1,0 +1,82 @@
+import type {
+  HuntCreateTeamSchema,
+  HuntTeamChatSend,
+  HuntTeamCommand,
+} from '@daoyou/contracts/hunts';
+import type { HuntEventIdSchema } from '@daoyou/game-domain/hunts';
+import { huntEventsAt } from '@daoyou/game-rules/hunts';
+import { Injectable } from '@nestjs/common';
+import { huntBattleReward } from '@server/hunts/application/HuntRewardProjector.js';
+import {
+  listPartyChat,
+  sendPartyChat,
+} from '@server/parties/party-chat.js';
+import {
+  commandHuntTeam,
+  createHuntTeam,
+  huntLobby,
+  readMyHuntTeam,
+} from '@server/hunts/application/HuntTeamService.js';
+import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import type { z } from 'zod';
+
+@Injectable()
+export class HuntsService {
+  events() {
+    return {
+      success: true,
+      data: { events: huntEventsAt(Date.now()), serverNow: Date.now() },
+    };
+  }
+
+  async reward(actor: ActiveCultivatorRef, battleId: string) {
+    return { success: true, data: await huntBattleReward(battleId, actor) };
+  }
+
+  async mine(actor: ActiveCultivatorRef) {
+    return {
+      success: true,
+      data: { team: await readMyHuntTeam(actor), serverNow: Date.now() },
+    };
+  }
+
+  async lobby(
+    actor: ActiveCultivatorRef,
+    eventId: z.infer<typeof HuntEventIdSchema>,
+  ) {
+    return { success: true, data: await huntLobby(eventId, actor) };
+  }
+
+  async create(
+    actor: ActiveCultivatorRef,
+    input: z.infer<typeof HuntCreateTeamSchema>,
+  ) {
+    return { success: true, data: await createHuntTeam(actor, input) };
+  }
+
+  async command(
+    actor: ActiveCultivatorRef,
+    teamId: string,
+    input: HuntTeamCommand,
+  ) {
+    return { success: true, data: await commandHuntTeam(actor, teamId, input) };
+  }
+
+  async chat(actor: ActiveCultivatorRef, teamId: string) {
+    return {
+      success: true,
+      data: { messages: await listPartyChat(actor, teamId) },
+    };
+  }
+
+  async speak(
+    actor: ActiveCultivatorRef,
+    teamId: string,
+    input: HuntTeamChatSend,
+  ) {
+    return {
+      success: true,
+      data: await sendPartyChat(actor, teamId, input),
+    };
+  }
+}

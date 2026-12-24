@@ -1,0 +1,194 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
+import { achievementIcon } from '@app/components/feature/achievements/achievementIcons';
+import { GameIcon } from '@app/components/ui/GameIcon';
+
+import { cn } from '@app/lib/cn';
+import type { AchievementView } from '@daoyou/contracts/achievements';
+import { useEffect, useId, useRef } from 'react';
+import { achievementDate, isAwaitingRecord } from '../achievementPresentation';
+
+export function AchievementEntry({
+  achievement,
+  next,
+  expanded,
+  onToggle,
+  onRefresh,
+  loading,
+  claiming,
+  onClaim,
+}: {
+  achievement: AchievementView;
+  next: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onRefresh: () => void;
+  loading: boolean;
+  claiming: boolean;
+  onClaim: () => void;
+}) {
+  const detailsId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (expanded) trigger.current?.scrollIntoView({ block: 'nearest' });
+  }, [expanded]);
+  const awaiting = isAwaitingRecord(achievement);
+  const showProgress =
+    !achievement.unlocked &&
+    !achievement.blockedReason &&
+    Boolean(achievement.unit) &&
+    achievement.progress.target > 1;
+  return (
+    <li
+      className="min-w-0"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && expanded) {
+          event.stopPropagation();
+          onToggle();
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <DisclosureButton
+        ref={trigger}
+        icon={false}
+        expanded={expanded}
+        aria-controls={expanded ? detailsId : undefined}
+        onClick={onToggle}
+      >
+        <span className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 py-1.5 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-4">
+          <span
+            className={cn(
+              'mt-0.5 flex size-9 items-center justify-center rounded-full sm:size-10',
+              achievement.unlocked ? 'bg-teal/8' : 'bg-ink/4',
+            )}
+          >
+            <GameIcon
+              value={achievementIcon(achievement)}
+              className={cn(
+                'text-2xl',
+                !achievement.unlocked && 'opacity-65 saturate-50',
+              )}
+            />
+          </span>
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="text-ink text-base leading-6 font-semibold break-words">
+                {achievement.name}
+              </span>
+              <StatusLabel
+                className="shrink-0"
+                tone={
+                  achievement.rewardClaimedAt
+                    ? 'good'
+                    : achievement.unlocked || awaiting
+                      ? 'accent'
+                      : 'neutral'
+                }
+              >
+                {achievement.unlocked ? (
+                  achievement.rewardClaimedAt ? (
+                    '✓ 已领奖'
+                  ) : (
+                    '待领奖'
+                  )
+                ) : achievement.blockedReason ? (
+                  '无法达成'
+                ) : awaiting ? (
+                  '等待记入'
+                ) : showProgress ? (
+                  <>
+                    <span className="sr-only">未获得，进度</span>
+                    <span className="font-mono">
+                      {achievement.progress.current}/{achievement.progress.target}
+                    </span>{' '}
+                    {achievement.unit}
+                  </>
+                ) : (
+                  '未获得'
+                )}
+              </StatusLabel>
+            </span>
+            <span className="text-ink-secondary mt-0.5 block text-sm leading-6 break-words">
+              {achievement.condition}
+            </span>
+            <span className="text-teal block text-xs leading-6">
+              声望{' '}
+              <span className="font-mono">
+                +{achievement.claimedReputation ?? achievement.reputationReward}
+              </span>
+            </span>
+            {next && showProgress ? (
+              <Progress
+                aria-label={achievement.name + '进度'}
+                size="thin"
+                aria-valuetext={
+                  achievement.progress.current +
+                  ' / ' +
+                  achievement.progress.target +
+                  achievement.unit
+                }
+                max={achievement.progress.target}
+                value={Math.min(
+                  achievement.progress.current,
+                  achievement.progress.target,
+                )}
+                className="mt-2 w-24"
+              />
+            ) : null}
+          </span>
+        </span>
+      </DisclosureButton>
+      {achievement.unlocked && !achievement.rewardClaimedAt ? (
+        <div className="ml-12 pb-3 sm:ml-16">
+          <Button
+            variant="primary"
+            onClick={onClaim}
+            loading={claiming}
+            aria-label={'领取' + achievement.name + '奖励'}
+          >
+            领取{' '}
+            <span className="font-mono">{achievement.reputationReward}</span>{' '}
+            声望
+          </Button>
+        </div>
+      ) : null}
+      {expanded ? (
+        <div
+          id={detailsId}
+          className="border-ink/15 ml-12 space-y-2 border-l pb-4 pl-3 text-xs leading-6 sm:ml-16"
+        >
+          <p className="text-ink-secondary">{achievement.description}</p>
+          {achievement.unlocked ? (
+            <p className="text-teal">
+              获得于{' '}
+              <time dateTime={achievement.unlockedAt ?? undefined}>
+                {achievementDate(achievement.unlockedAt)}
+              </time>
+            </p>
+          ) : achievement.blockedReason ? (
+            <p className="text-ink-secondary">{achievement.blockedReason}</p>
+          ) : awaiting ? (
+            <div className="space-y-1">
+              <p className="text-ink-secondary">
+                达成事实已记录，成就正在更新。
+              </p>
+              <Button
+                onClick={onRefresh}
+                loading={loading}
+                className="min-h-11"
+              >
+                刷新记录
+              </Button>
+            </div>
+          ) : null}
+          {achievement.trackingHint ? (
+            <p className="text-ink-secondary">{achievement.trackingHint}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}

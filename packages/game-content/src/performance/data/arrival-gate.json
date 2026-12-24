@@ -1,0 +1,53 @@
+{
+  "id": "arrival-gate",
+  "title": "选一座山门",
+  "requires": [
+    "name"
+  ],
+  "cast": {
+    "player": {
+      "name": "{name}"
+    },
+    "receptionist": {
+      "name": "山门接引人"
+    }
+  },
+  "cues": [
+    {
+      "type": "scene",
+      "alt": "山门接引处摆着诸宗名册，几个新来的人正在问路。"
+    },
+    {
+      "type": "title",
+      "kicker": "山门 · 接引处",
+      "text": "选一座山门"
+    },
+    {
+      "type": "narration",
+      "text": "到了山门接引处，你发现来求学的人不少。有的已经拿定主意，有的和你一样，正翻着诸宗名册。"
+    },
+    {
+      "type": "line",
+      "speaker": "receptionist",
+      "text": "来拜师的？先看看各家的本事和入门条件。哪家适合自己，要由你拿主意。"
+    },
+    {
+      "type": "line",
+      "speaker": "player",
+      "text": "我想学，可现在什么都不熟。进了门，会不会给人添麻烦？"
+    },
+    {
+      "type": "line",
+      "speaker": "receptionist",
+      "text": "新弟子都有前辈带。丹房和器坊教你开炉，练功就去找演武场的教习，有不懂的当面问。"
+    },
+    {
+      "type": "narration",
+      "text": "你把名册翻回自己留意的那一页。接引人在一旁等着你的答复。"
+    },
+    {
+      "type": "end",
+      "outcome": "gate"
+    }
+  ]
+}

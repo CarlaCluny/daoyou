@@ -1,0 +1,1197 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 13,
+  "effectImports": ["common"],
+  "effectBlocks": {
+    "expireSelfStatus": {
+      "params": { "statusId": "string" },
+      "effect": {
+        "type": "changeStatuses",
+        "selection": { "match": { "statusIds": [{ "param": "statusId" }] }, "order": "oldest" },
+        "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+        "guard": "effect", "targeting": { "side": "self" }
+      }
+    }
+  },
+  "baseSkillIds": [
+    "xiaoyue.skill.transform",
+    "xiaoyue.skill.lion_strike",
+    "xiaoyue.skill.eagle_strike",
+    "xiaoyue.skill.chain_strike",
+    "xiaoyue.skill.elephant_seal",
+    "xiaoyue.skill.mana_breath",
+    "xiaoyue.skill.demon_unbound",
+    "xiaoyue.skill.rage_eagle"
+  ],
+  "skills": [
+    {
+      "id": "xiaoyue.skill.transform",
+      "name": "兽形",
+      "school": "xiaoyue",
+      "description": "开战时自动进入[[兽形]]，持续6回合。主动施放可补足至6回合。[[兽形]]下忽视5%物防，物理暴击率提高5%，倒地时保留30%[[战意]]。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_last_form", "valueType": "integer", "lifetime": "battle",
+              "value": "if(known.xiaoyue.passive.mobile.renew, min(10, if(fact.xiaoyue_last_form > 0, fact.xiaoyue_last_form, 6) + 1), 6)"
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": "max(fact.xiaoyue_last_form, statusRounds.xiaoyue.status.transform)",
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
+        }
+      ],
+      "failWithoutFallback": true,
+      "costMp": 60,
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": 6,
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "order": 20,
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "mode": "set",
+              "amount": "if(hasStatus.xiaoyue.status.transform, floor(resource.combat.resource.rage * 0.30), 0)"
+            },
+            {
+              "type": "modifyStatusStacks",
+              "statusId": "xiaoyue.status.raid",
+              "stacks": "floor(statusStacks.xiaoyue.status.raid / 2)",
+              "removeReason": "downed"
+            },
+            {
+              "type": "randomBranch",
+              "branchId": "xiaoyue.inherit_loss",
+              "chance": "if(known.xiaoyue.passive.mobile.gather, 0.70, 0.60)",
+              "omitTarget": true,
+              "when": {
+                "expression": "borrowedPassiveCount.xiaoyue.skill.transform > 0"
+              },
+              "successEffects": [
+                {
+                  "type": "releaseBorrowedPassives",
+                  "poolSkillId": "xiaoyue.skill.transform",
+                  "mode": "randomOne"
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        },
+        {
+          "on": "afterStrike",
+          "order": 20,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "(strikeCrit) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_physical_crit", "valueType": "flag", "lifetime": "action",
+              "value": 1,
+              "scope": "action"
+            }
+          ]
+        },
+        {
+          "on": "afterAction",
+          "order": 20,
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "actionSucceeded": true,
+            "invokedSkill": false
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.gather",
+              "duration": 5,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "self": true,
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.lion_strike",
+                  "xiaoyue.skill.chain_strike"
+                ],
+                "expression": "known.xiaoyue.passive.mobile.gather"
+              }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.chain_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "chooseEffects",
+                      "when": {
+                        "requireStatusIds": [
+                          "xiaoyue.status.transform"
+                        ]
+                      },
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "known.xiaoyue.passive.mobile.preserve == 0"
+                          },
+                          "effects": [
+                            { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.transform" } }
+                          ]
+                        },
+                        {
+                          "when": {
+                            "expression": "(directPhysicalDefeatedTarget == 0) * (statusRounds.xiaoyue.status.transform <= 3)"
+                          },
+                          "effects": [
+                            { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.transform" } }
+                          ]
+                        },
+                        {
+                          "when": {
+                            "expression": "directPhysicalDefeatedTarget == 0"
+                          },
+                          "effects": [
+                            {
+                              "type": "applyStatus",
+                              "statusId": "xiaoyue.status.transform",
+                              "duration": "statusRounds.xiaoyue.status.transform - 3",
+                              "delivery": "attached",
+                              "applicationLevel": 0,
+                              "self": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "restoreHp",
+                      "self": true,
+                      "power": "floor(level / 2)",
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.chain_heal) * (directPhysicalDefeatedTarget == 0) * (physicalStrikeAttempts == 5 + (skillLevel >= 60))"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.eagle_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.gather" } },
+                    { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.fury_wing" } },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.long_sky",
+                      "chance": 0.3,
+                      "omitTarget": true,
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "xiaoyue.status.transform",
+                          "duration": "statusRounds.xiaoyue.status.transform + 1",
+                          "delivery": "attached",
+                          "applicationLevel": 0,
+                          "self": true,
+                          "when": {
+                            "expression": "statusRounds.xiaoyue.status.transform < 10"
+                          }
+                        }
+                      ],
+                      "failureEffects": [],
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.long_sky) * (actionFact.xiaoyue_physical_crit) * (hasStatus.xiaoyue.status.transform)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.rage_eagle"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "modifyResource",
+                      "resourceId": "combat.resource.rage",
+                      "mode": "set",
+                      "amount": "resource.combat.resource.rage + 30",
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.rage_return) * (hasStatus.xiaoyue.status.breath)"
+                      }
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.greed",
+                      "chance": 0.3,
+                      "omitTarget": true,
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "xiaoyue.status.transform",
+                          "duration": "statusRounds.xiaoyue.status.transform + 1",
+                          "delivery": "attached",
+                          "applicationLevel": 0,
+                          "self": true,
+                          "when": {
+                            "expression": "statusRounds.xiaoyue.status.transform < 10"
+                          }
+                        }
+                      ],
+                      "failureEffects": [],
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.greed) * (directPhysicalDefeatCount > 0) * (hasStatus.xiaoyue.status.transform)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.lion_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.transform",
+                      "duration": "statusRounds.xiaoyue.status.transform + 1",
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.lion_kill) * (directPhysicalDefeatedTarget) * (hasStatus.xiaoyue.status.transform) * (statusRounds.xiaoyue.status.transform < 10)"
+                      }
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.lion_follow",
+                      "chance": 0.4,
+                      "successEffects": [
+                        {
+                          "type": "strike", "kind": "physical",
+                          "coeff": 1.15,
+                          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * level",
+                          "resultFactor": 0.3,
+                          "origin": "hook-derived"
+                        }
+                      ],
+                      "failureEffects": [],
+                      "roundFactKey": "xiaoyue_round:lion_follow",
+                      "when": {
+                        "targetStanding": true,
+                        "expression": "(known.xiaoyue.passive.mobile.lion_follow) * (actionFact.xiaoyue_lion_hit)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": ["xiaoyue.status.unbound"] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+              "guard": "effect",
+              "when": { "expression": "actionFact.xiaoyue_physical_crit" },
+              "targeting": { "side": "self" }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "expression": "directPhysicalDefeatCount > 0"
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.hunt",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "roundFactKey": "xiaoyue_round:hunt",
+                      "when": {
+                        "expression": "known.xiaoyue.passive.mobile.hunt"
+                      }
+                    },
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.raid",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "roundFactKey": "xiaoyue_round:raid",
+                      "when": {
+                        "expression": "known.xiaoyue.passive.mobile.raid"
+                      }
+                    },
+                    {
+                      "type": "withTargets",
+                      "select": "directPhysicalDefeats",
+                      "perTarget": true,
+                      "effects": [
+                        {
+                          "type": "restoreHp",
+                          "self": true,
+                          "power": "floor(min(target.maxHp * 0.10, 5 * level))",
+                          "roundFactKey": "xiaoyue_round:pet_drain",
+                          "when": {
+                            "targetKind": "pet",
+                            "targetEnemy": true,
+                            "expression": "known.xiaoyue.passive.mobile.pet_drain"
+                          }
+                        },
+                        {
+                          "type": "borrowPassives",
+                          "poolSkillId": "xiaoyue.skill.transform",
+                          "mode": "one",
+                          "branchId": "xiaoyue.gather",
+                          "chance": 0.8,
+                          "when": {
+                            "skillIds": [
+                              "xiaoyue.skill.lion_strike",
+                              "xiaoyue.skill.chain_strike"
+                            ],
+                            "targetKind": "pet",
+                            "targetEnemy": true,
+                            "expression": "known.xiaoyue.passive.mobile.gather"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "passiveBorrowing": {
+        "candidates": [
+          {
+            "skillId": "beast.critical",
+            "equivalents": [
+              "beast.advanced-critical"
+            ]
+          },
+          {
+            "skillId": "beast.divine-revival",
+            "equivalents": [
+              "beast.advanced-divine-revival"
+            ]
+          },
+          {
+            "skillId": "beast.fortune",
+            "equivalents": [
+              "beast.advanced-fortune"
+            ]
+          },
+          {
+            "skillId": "beast.lifesteal",
+            "equivalents": [
+              "beast.advanced-lifesteal"
+            ]
+          },
+          {
+            "skillId": "beast.meditation",
+            "equivalents": [
+              "beast.advanced-meditation"
+            ]
+          },
+          {
+            "skillId": "beast.parry",
+            "equivalents": [
+              "beast.advanced-parry"
+            ]
+          },
+          {
+            "skillId": "beast.poison",
+            "equivalents": [
+              "beast.advanced-poison"
+            ]
+          },
+          {
+            "skillId": "beast.regeneration",
+            "equivalents": [
+              "beast.advanced-regeneration"
+            ]
+          },
+          {
+            "skillId": "beast.sneak-attack",
+            "equivalents": [
+              "beast.advanced-sneak-attack"
+            ]
+          },
+          {
+            "skillId": "beast.spell-resistance",
+            "equivalents": [
+              "beast.advanced-spell-resistance"
+            ]
+          }
+        ],
+        "requiresAny": [
+          "xiaoyue.skill.beast_union",
+          "xiaoyue.passive.mobile.gather"
+        ],
+        "maxCount": 5,
+        "factKey": "xiaoyue_inherited",
+        "eventNames": {
+          "grantPrefix": "继承·",
+          "releasePrefix": "失去·"
+        }
+      }
+    },
+    {
+      "id": "xiaoyue.skill.lion_strike",
+      "name": "狮搏",
+      "school": "xiaoyue",
+      "description": "[[兽形]]下对1名敌人造成[[物理伤害]]，物理暴击率提高20%。无[[兽形]]时，本回合改施放[[兽形]]。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "physical",
+          "coeff": 1.15,
+          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * level"
+        }
+      ],
+      "failWithoutFallback": true,
+      "costMp": 80,
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      },
+      "modifiers": [
+        {
+          "critChanceAdd": 0.2
+        }
+      ],
+      "hooks": [
+        {
+          "on": "afterStrike",
+          "order": 21,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "xiaoyue.skill.lion_strike"
+            ],
+            "expression": "(known.xiaoyue.skill.transform) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_lion_hit", "valueType": "flag", "lifetime": "action",
+              "value": 1,
+              "scope": "action"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.skill.eagle_strike",
+      "name": "鹏击",
+      "school": "xiaoyue",
+      "description": "对至多4名敌人造成[[物理伤害]]，下回合[[休息]]。心法60级可攻击5名，70级可攻击6名，90级起额外忽视[[首目标]]10%物防。无[[兽形]]时改为化形。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "4 + (skillLevel >= 60) + (skillLevel >= 70)",
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "physical",
+          "coeff": 1,
+          "power": "skillLevel + 20",
+          "resultAddBeforeMitigation": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
+        },
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "failWithoutFallback": true,
+      "costMp": "40 * targets",
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      },
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": "0.10 * (skillLevel >= 90)",
+          "when": {
+            "targetSlot": "primary",
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.skill.chain_strike",
+      "name": "连环击",
+      "school": "xiaoyue",
+      "description": "对1名敌人造成5段逐渐减弱的[[物理伤害]]，心法60级起增至6段。出手后结束[[兽形]]，下回合[[休息]]。无[[兽形]]时，本回合改为化形。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "physical",
+          "hits": "5 + (skillLevel >= 60)",
+          "resultFactors": [
+            1,
+            0.82,
+            0.67,
+            0.55,
+            0.45,
+            0.37
+          ],
+          "power": "skillLevel"
+        },
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "failWithoutFallback": true,
+      "costMp": 80,
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      }
+    },
+    {
+      "id": "xiaoyue.skill.elephant_seal",
+      "name": "镇形",
+      "school": "xiaoyue",
+      "description": "对1名敌人造成[[物理伤害]]并[[封印]]至下回合末。保留[[兽形]]，自身速度降低50%，持续3回合，下回合[[休息]]。无[[兽形]]时，本回合改为化形。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1,
+        "extraCount": "known.xiaoyue.passive.mobile.double_seal",
+        "extraChance": 0.3
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "physical",
+          "coeff": 0.9,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "xiaoyue.status.slow",
+          "duration": 3,
+          "self": true,
+          "applicationLevel": 0,
+          "when": {
+            "sourceStanding": true
+          }
+        },
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "failWithoutFallback": true,
+      "costMp": 80,
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      },
+      "hooks": [
+        {
+          "on": "afterStrike",
+          "order": 21,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "xiaoyue.skill.elephant_seal"
+            ],
+            "targetStanding": true,
+            "expression": "(known.xiaoyue.skill.transform) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.seal",
+              "duration": 2,
+              "hit": "seal",
+              "forceSeal": 1,
+              "checkImmunityBeforeRoll": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.skill.mana_breath",
+      "name": "养息",
+      "school": "xiaoyue",
+      "description": "消耗自身最大气血的5%，使1名友方连续4回合恢复法力。若目标为修士，每次额外恢复5点[[战意]]。施放当回合自身[[兽形]]的剩余回合数不减少。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "snapshots": {
+            "previousMp": "if(targetStatusRounds.xiaoyue.status.breath > 0, targetFact.xiaoyue_breath_mana, 0)"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.breath",
+              "duration": 4,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "afterApplied": [
+                {
+                  "type": "modifyFact",
+                  "key": "xiaoyue_breath_mana", "valueType": "integer", "lifetime": "battle",
+                  "value": "max(targetGroupValue.previousMp, 20 + floor(skillLevel / 2) + known.xiaoyue.passive.mobile.breath_mana * floor(skillLevel / 4))",
+                  "affectTarget": true
+                }
+              ]
+            },
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_breath_round", "valueType": "integer", "lifetime": 1,
+              "value": "round"
+            }
+          ]
+        }
+      ],
+      "failWithoutFallback": true,
+      "costHp": "max(1, floor(maxHp * 0.05))",
+      "requirement": "hp > max(1, floor(maxHp * 0.05))",
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "order": 20,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "fact.xiaoyue_breath_round == round"
+          },
+          "effects": [
+            {
+              "type": "modifyStatusDuration",
+              "kinds": [
+                "xiaoyue.status.transform"
+              ],
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.skill.demon_unbound",
+      "name": "裂甲狂身",
+      "school": "xiaoyue",
+      "description": "[[兽形]]延长4回合，最多持续10回合。物理暴击率提高10%，物防降低10%。下次主动攻击造成直接物理暴击后，效果在该招结束时消失。[[兽形]]提前解除时，效果也会消失。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "xiaoyue.dark_sky",
+              "chance": 0.3,
+              "omitTarget": true,
+              "when": {
+                "expression": "known.xiaoyue.passive.mobile.dark_sky"
+              },
+              "successEffects": [
+                {
+                  "type": "modifyFact",
+                  "key": "xiaoyue_extend_form", "valueType": "flag", "lifetime": "action",
+                  "value": 1,
+                  "scope": "action"
+                }
+              ],
+              "failureEffects": []
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": "statusRounds.xiaoyue.status.transform + 4 + actionFact.xiaoyue_extend_form",
+              "delivery": "attached",
+              "applicationLevel": 0
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.unbound",
+              "duration": 1,
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
+        }
+      ],
+      "failWithoutFallback": true,
+      "costMp": 60
+    },
+    {
+      "id": "xiaoyue.skill.rage_eagle",
+      "name": "振翼破阵",
+      "school": "xiaoyue",
+      "description": "无需[[兽形]]。消耗130点[[战意]]，对至多5名敌人造成[[物理伤害]]，下回合[[休息]]。心法70、90、120级时目标上限增至6、7、8名。90级起额外忽视[[首目标]]10%物防。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "4 + (skillLevel >= 60) + (skillLevel >= 70) + (skillLevel >= 90) + (skillLevel >= 120)",
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "physical",
+          "coeff": 1,
+          "power": "skillLevel + 20"
+        },
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "failWithoutFallback": true,
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": "0.10 * (skillLevel >= 90)",
+          "when": {
+            "targetSlot": "primary",
+            "skillIds": [
+              "xiaoyue.skill.rage_eagle"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.skill.beast_union",
+      "name": "合息",
+      "school": "xiaoyue",
+      "description": "借用出战灵兽5%的物攻，持续9回合。每种可继承的被动有60%概率借得普通版，有可借技能时至少借得1种，最多5种。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "select": {
+            "side": "ally",
+            "mode": "all",
+            "count": 1,
+            "requireOwnedPet": true,
+            "order": "lineup"
+          },
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_union_attack", "valueType": "integer", "lifetime": "battle",
+              "value": "floor(targetEffective.physicalAtk * 0.05)"
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.union",
+              "duration": 9,
+              "self": true,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "afterApplied": [
+                {
+                  "type": "borrowPassives",
+                  "poolSkillId": "xiaoyue.skill.transform",
+                  "mode": "each",
+                  "branchId": "xiaoyue.union",
+                  "guaranteeOne": true,
+                  "chance": 0.6,
+                  "donor": "groupFirst"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failWithoutFallback": true,
+      "costMp": 60,
+      "cooldownRounds": 9,
+      "requirement": "ownStandingPet",
+      "hooks": [
+        {
+          "on": "onStatusRemoved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "synchronizeState": true,
+          "when": {
+            "removedStatusIds": [
+              "xiaoyue.status.union"
+            ]
+          },
+          "effects": [
+            {
+              "type": "releaseBorrowedPassives",
+              "poolSkillId": "xiaoyue.skill.transform"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "xiaoyue.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
+    {
+      "id": "xiaoyue.status.transform",
+      "kind": "xiaoyue.status.transform",
+      "name": "兽形",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "忽视5%物防，物理暴击率提高5%。",
+      "extendable": false,
+      "dispellable": false,
+      "expireSameRound": true,
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.05,
+          "critChanceAdd": 0.05,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ],
+      "refreshInPlace": {
+        "preserveAppliedRound": true
+      },
+      "maxDuration": 10,
+      "removeLinkedStatuses": [
+        "xiaoyue.status.unbound"
+      ]
+    },
+    {
+      "id": "xiaoyue.status.seal",
+      "kind": "xiaoyue.status.seal",
+      "name": "镇形",
+      "school": "xiaoyue",
+      "category": "control",
+      "description": "[[封印]]所有行动，持续至下回合末。此[[封印]]可由「[[我入地狱]]」承接。",
+      "extendable": false,
+      "isSeal": true,
+      "sealScope": "all",
+      "dispellable": false,
+      "transferable": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "xiaoyue.status.slow",
+      "kind": "xiaoyue.status.slow",
+      "name": "镇形迟滞",
+      "school": "xiaoyue",
+      "category": "debuff",
+      "description": "[[镇形]]出手后自身速度降低50%。",
+      "extendable": false,
+      "expireSameRound": true,
+      "attrMods": {
+        "speed": "-floor(source.speed * 0.50)"
+      }
+    },
+    {
+      "id": "xiaoyue.status.breath",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "xiaoyue.status.breath",
+      "name": "养息",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "每回合结束恢复法力，人物另恢复[[战意]]。",
+      "extendable": false,
+      "expireSameRound": true,
+      "roundEndEffects": {
+        "skillId": "xiaoyue.skill.mana_breath",
+        "effects": [
+          {
+            "use": "common.restoreMp",
+            "args": { "power": "targetFact.xiaoyue_breath_mana" }
+          },
+          {
+            "type": "modifyResource",
+            "resourceId": "combat.resource.rage",
+            "amount": 5,
+            "affectTarget": true,
+            "when": {
+              "expression": "targetIsPlayer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "xiaoyue.status.unbound",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "xiaoyue.status.unbound",
+      "name": "裂甲狂身",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "物理暴击率提高10%，物防降低10%。主动攻击造成直接物理暴击后，本招结束时解除。[[兽形]]解除时也会结束。",
+      "extendable": false,
+      "untilBattleEnd": true,
+      "attrMods": {
+        "physicalDef": "-floor(target.physicalDef * 0.10)"
+      },
+      "modifiers": [
+        {
+          "critChanceAdd": 0.1,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.union",
+      "kind": "xiaoyue.status.union",
+      "name": "合息",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "借用己方出战灵兽的部分物攻和最多5个被动。",
+      "extendable": false,
+      "expireSameRound": true,
+      "attrMods": {
+        "physicalAtk": "fact.xiaoyue_union_attack"
+      }
+    },
+    {
+      "id": "xiaoyue.status.gather",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "xiaoyue.status.gather",
+      "name": "蓄羽",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "[[狮搏]]和[[连环击]]积势，下次[[鹏击]]释放全部层数。",
+      "extendable": false,
+      "maxStacks": 5,
+      "expireSameRound": true,
+      "resultModifiers": [
+        {
+          "phase": "strikeBase",
+          "holder": "source",
+          "order": 1,
+          "factor": "1 + 0.12 * statusStacks.xiaoyue.status.gather",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludePercentageDamage": true,
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
+            ],
+            "currentActionSource": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.hunt",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "xiaoyue.status.hunt",
+      "name": "猎禽",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层[[猎禽]]。每层提高2%物理暴击率，最多5层，倒地清空。",
+      "extendable": false,
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "critChanceAdd": "0.02 * statusStacks.xiaoyue.status.hunt",
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.raid",
+      "kind": "xiaoyue.status.raid",
+      "name": "狂袭",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层[[狂袭]]。每层额外忽视1%物防，最多5层。倒地时保留50%的层数，向下取整。",
+      "extendable": false,
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": "0.01 * statusStacks.xiaoyue.status.raid",
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.wild",
+      "defeatPolicy": "removeOnDowned",
+      "kind": "xiaoyue.status.wild",
+      "name": "莽兽",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "灵兽倒地积层，每层提高物攻，最多5层。",
+      "extendable": false,
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "physicalAttackAdd": "max(1, floor(level * 0.15)) * statusStacks.xiaoyue.status.wild"
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.fury_wing",
+      "kind": "xiaoyue.status.fury_wing",
+      "name": "怒翼",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "本回合下次施放[[鹏击]]时可额外攻击敌人。第1～10回合多攻击1名，第11～20回合多攻击2名，第21回合起多攻击3名。",
+      "extendable": false,
+      "expireSameRound": true
+    }
+  ]
+}

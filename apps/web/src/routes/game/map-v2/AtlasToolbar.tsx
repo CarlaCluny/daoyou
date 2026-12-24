@@ -1,0 +1,329 @@
+import { Checkbox } from '@app/components/design-system/choices';
+import { Combobox } from '@app/components/design-system/combobox';
+import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { GameIcon } from '@app/components/ui/GameIcon';
+import { cn } from '@app/lib/cn';
+import type { GameSettings } from '@app/lib/game-setting';
+import type { WorldMapLocation } from '@daoyou/game-domain/world/map';
+import {
+  ATLAS_CATEGORY_IDS,
+  getAtlasCategory,
+  type AtlasCategory,
+  type AtlasRegionId,
+} from '@daoyou/game-rules/world/atlas';
+import {
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
+import { AtlasCategoryFilters } from './AtlasCategoryFilters';
+import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
+import { AtlasMobileToolbar } from './AtlasMobileToolbar';
+
+const control =
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-2.5 text-sm transition-colors hover:bg-ink/10 active:bg-ink/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/60';
+
+const mobileQuery = '(max-width: 767px)';
+function subscribeViewport(listener: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
+const readMobile = () => window.matchMedia(mobileQuery).matches;
+
+export interface AtlasSearchResult {
+  id: string;
+  name: string;
+  context?: string;
+  category: AtlasCategory;
+  regionId?: AtlasRegionId;
+  areaId?: string;
+}
+
+export interface AtlasToolbarProps {
+  mapMode: GameSettings['mapMode'];
+  onMapMode: (mode: GameSettings['mapMode']) => void;
+  toolbarRef: RefObject<HTMLElement | null>;
+  popoverRef: RefObject<HTMLDivElement | null>;
+  regionName: string;
+  hasRegion: boolean;
+  canFilter: boolean;
+  categories: AtlasCategory[];
+  regionLocations: WorldMapLocation[];
+  results: AtlasSearchResult[];
+  query: string;
+  searchAll: boolean;
+  searchOpen: boolean;
+  filterOpen: boolean;
+  onClose: () => void;
+  onUp: () => void;
+  onQuery: (value: string) => void;
+  onSearchAll: (value: boolean) => void;
+  onSearchOpen: () => void;
+  onFilterOpen: () => void;
+  onDismiss: () => void;
+  onCategories: (types: AtlasCategory[]) => void;
+  onSelect: (result: AtlasSearchResult) => void;
+}
+
+export function AtlasToolbar(props: AtlasToolbarProps) {
+  const {
+    mapMode,
+    onMapMode,
+    toolbarRef,
+    popoverRef,
+    regionName,
+    hasRegion,
+    canFilter,
+    categories,
+    regionLocations,
+    results,
+    query,
+    searchAll,
+    searchOpen,
+    filterOpen,
+    onClose,
+    onUp,
+    onQuery,
+    onSearchAll,
+    onSearchOpen,
+    onFilterOpen,
+    onDismiss,
+    onCategories,
+    onSelect,
+  } = props;
+  const mobile = useSyncExternalStore(
+    subscribeViewport,
+    readMobile,
+    () => false,
+  );
+  const dismiss = useEffectEvent(onDismiss);
+  useEffect(() => {
+    if (mobile || (!searchOpen && !filterOpen)) return;
+    const outside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !toolbarRef.current?.contains(event.target)
+      )
+        dismiss();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [mobile, searchOpen, filterOpen, toolbarRef]);
+
+  if (mobile) return <AtlasMobileToolbar {...props} />;
+
+  return (
+    <Combobox.Root<AtlasToolbarProps['results'][number]>
+      inline
+      open={searchOpen}
+      items={results}
+      filter={null}
+      inputValue={query}
+      value={null}
+      itemToStringLabel={(location) => location.name}
+      onInputValueChange={(value, event) => {
+        if (event.reason === 'input-change' || event.reason === 'input-clear') {
+          onQuery(value);
+          onSearchOpen();
+        }
+      }}
+      onOpenChange={(open, event) => {
+        if (!open && event.reason === 'escape-key') onDismiss();
+      }}
+      onValueChange={(location) => {
+        if (location) onSelect(location);
+      }}
+    >
+      <header
+        ref={toolbarRef}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            onDismiss();
+          }
+        }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-start justify-between gap-2 pt-[calc(var(--app-safe-top)+0.65rem)] pr-[max(env(safe-area-inset-right),0.75rem)] pl-[max(env(safe-area-inset-left),0.75rem)]"
+      >
+        <nav
+          aria-label="地图导航"
+          className="bg-paper/95 border-ink/15 pointer-events-auto flex w-fit max-w-full flex-wrap items-center rounded-sm border p-0.5 shadow-sm backdrop-blur-sm"
+        >
+          <button type="button" onClick={onClose} className={control}>
+            <GameIcon value="×" className="text-xl" />
+            关闭地图
+          </button>
+          {hasRegion ? (
+            <>
+              <span className="bg-ink/15 h-5 w-px" aria-hidden="true" />
+              <button type="button" onClick={onUp} className={control}>
+                <GameIcon value="←" className="text-base" />
+                返回上层
+              </button>
+            </>
+          ) : null}
+          <span className="bg-ink/15 h-5 w-px" aria-hidden="true" />
+          <OptionStrip
+            label="地图显示方式"
+            value={mapMode}
+            onValueChange={onMapMode}
+            options={[
+              { value: 'atlas', label: '画卷' },
+              { value: 'text', label: '文字' },
+            ]}
+          />
+        </nav>
+
+        <div className="pointer-events-auto relative ml-auto max-w-full">
+          <div className="bg-paper/95 border-ink/15 flex min-h-12 items-center gap-1 rounded-sm border p-1 shadow-sm backdrop-blur-sm">
+            <span
+              className="max-w-24 shrink-0 truncate px-1.5 text-sm font-semibold"
+              title={regionName}
+            >
+              {regionName}
+            </span>
+            <div className="w-32 min-w-0 sm:w-44">
+              <label htmlFor="atlas-location-search" className="sr-only">
+                搜索地点
+              </label>
+              <Combobox.Input
+                size="sm"
+                id="atlas-location-search"
+                type="search"
+                placeholder="搜索地点"
+                autoComplete="off"
+                onFocus={onSearchOpen}
+              />
+            </div>
+            {canFilter ? (
+              <button
+                type="button"
+                aria-expanded={filterOpen}
+                aria-controls="atlas-type-filter"
+                onClick={onFilterOpen}
+                className={cn(
+                  control,
+                  `shrink-0 px-2 ${filterOpen ? 'bg-ink text-paper hover:bg-ink/90 active:bg-ink/80' : categories.length ? 'bg-ink/10' : ''}`,
+                )}
+              >
+                {categories.length ? `类型 · ${categories.length}` : '全部类型'}
+                <GameIcon value={filterOpen ? '▴' : '▾'} className="text-xs" />
+              </button>
+            ) : null}
+          </div>
+
+          {searchOpen || (filterOpen && canFilter) ? (
+            <div
+              ref={popoverRef}
+              className="bg-paper/98 border-ink/20 absolute top-[calc(100%+0.5rem)] right-0 w-[min(21rem,calc(100vw-1.5rem))] rounded-sm border shadow-lg backdrop-blur-md"
+            >
+              {filterOpen ? (
+                <div id="atlas-type-filter">
+                  <VerticalScroll
+                    label="地点类型"
+                    indicator="fade"
+                    viewportClassName="max-h-[min(26rem,55dvh)]"
+                    contentClassName="p-2"
+                  >
+                    <div className="text-ink-secondary flex items-center justify-between px-2 pb-1 text-xs">
+                      <span>地点类型 · 可多选</span>
+                      <button
+                        type="button"
+                        onClick={onDismiss}
+                        className={cn(control, `px-2`)}
+                      >
+                        完成
+                      </button>
+                    </div>
+                    <AtlasCategoryFilters
+                      categories={categories}
+                      onChange={onCategories}
+                      orientation="vertical"
+                      className="grid"
+                      counts={
+                        new Map(
+                          ATLAS_CATEGORY_IDS.map((category) => [
+                            category,
+                            regionLocations.filter(
+                              (location) =>
+                                getAtlasCategory(location) === category,
+                            ).length,
+                          ]),
+                        )
+                      }
+                    />
+                  </VerticalScroll>
+                </div>
+              ) : (
+                <div className="p-2">
+                  <div className="text-ink-secondary flex items-center justify-between px-2 text-xs">
+                    <span>
+                      {query.trim()
+                        ? '查找结果'
+                        : searchAll || !hasRegion
+                          ? '全部地点'
+                          : '当前区域'}{' '}
+                      · <span className="font-mono">{results.length}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onDismiss}
+                      className={cn(control, `px-2`)}
+                    >
+                      收起
+                    </button>
+                  </div>
+                  <Combobox.List
+                    render={<ul />}
+                    className="max-h-[min(22rem,42dvh)] overflow-y-auto overscroll-contain"
+                  >
+                    {results.map((location) => (
+                      <Combobox.Item
+                        render={<li />}
+                        value={location}
+                        key={`${location.areaId ?? ''}/${location.id}`}
+                        className={cn(
+                          control,
+                          `data-highlighted:bg-ink/10 w-full cursor-pointer justify-start py-1.5 text-left`,
+                        )}
+                      >
+                        <GameIcon
+                          value={ATLAS_CATEGORY_STYLE[location.category].icon}
+                          className="text-[2rem]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block">{location.name}</span>
+                          <span className="text-ink-secondary block text-xs">
+                            {location.context} ·{' '}
+                            {ATLAS_CATEGORY_STYLE[location.category].name}
+                          </span>
+                        </span>
+                        <GameIcon value="›" className="text-ink-secondary" />
+                      </Combobox.Item>
+                    ))}
+                  </Combobox.List>
+                  {!results.length ? (
+                    <ContentState kind="no-results">
+                      没有找到符合条件的地点。
+                    </ContentState>
+                  ) : null}
+                  <label className="border-ink/10 mt-1 flex min-h-11 cursor-pointer items-center gap-2 border-t px-2 text-xs">
+                    <Checkbox
+                      checked={searchAll}
+                      onCheckedChange={(checked) => onSearchAll(checked)}
+                      className="accent-ink size-4"
+                    />
+                    搜索所有地点（忽略类型筛选）
+                  </label>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </header>
+    </Combobox.Root>
+  );
+}

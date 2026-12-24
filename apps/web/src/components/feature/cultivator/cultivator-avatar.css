@@ -1,0 +1,107 @@
+.cultivator-avatar-frame {
+  --avatar-rule: color-mix(in srgb, var(--color-wood) 45%, transparent);
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--avatar-rule);
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    var(--color-paper-2),
+    var(--color-paper) 85%
+  );
+}
+
+.cultivator-avatar-frame::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  border: 1px solid color-mix(in srgb, var(--color-wood) 18%, transparent);
+}
+
+.cultivator-avatar-round {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline-offset: 3px;
+}
+
+button.cultivator-avatar-round {
+  cursor: pointer;
+}
+
+button.cultivator-avatar-round[data-action='zoom'] {
+  cursor: zoom-in;
+}
+
+button.cultivator-avatar-round::after {
+  position: absolute;
+  inset: -2px;
+  border: 1px solid transparent;
+  border-bottom-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  content: '';
+}
+
+@media (hover: hover) {
+  button.cultivator-avatar-round:hover::after {
+    border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+}
+
+button.cultivator-avatar-round:focus-visible {
+  outline: 2px solid var(--color-crimson);
+}
+
+button.cultivator-avatar-round:focus-visible::after {
+  border-color: transparent;
+}
+
+button.cultivator-avatar-round:active .cultivator-avatar-thumbnail {
+  filter: brightness(0.88);
+}
+
+.cultivator-avatar-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse at 50% 65%,
+    color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)),
+    var(--color-paper-2)
+  );
+}
+
+@keyframes avatar-artwork-reveal {
+  from {
+    filter: blur(18px);
+    opacity: 0.16;
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button.cultivator-avatar-round::after {
+    transition: border-color 120ms ease-out;
+  }
+
+  button.cultivator-avatar-round .cultivator-avatar-thumbnail {
+    transition: filter 120ms ease-out;
+  }
+
+  .avatar-artwork-reveal[data-revealing='true'] {
+    animation: avatar-artwork-reveal 1s ease-out both;
+  }
+}

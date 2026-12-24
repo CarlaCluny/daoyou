@@ -1,0 +1,48 @@
+[
+  {
+    "id": "v1-ambush",
+    "title": "窄路",
+    "opponents": [
+      {
+        "characterId": "red-eyed-boar"
+      }
+    ],
+    "defeat": "pass",
+    "rescueAfter": 5
+  },
+  {
+    "id": "mine-ambush",
+    "title": "桥下的石滩",
+    "solo": true,
+    "opponents": [
+      {
+        "characterId": "red-eyed-boar"
+      }
+    ],
+    "defeat": "pass",
+    "rescueAfter": 5
+  },
+  {
+    "id": "mine-sparring",
+    "title": "木人试手",
+    "opponents": [
+      {
+        "characterId": "shield-dummy"
+      },
+      {
+        "characterId": "swift-dummy"
+      }
+    ],
+    "defeat": "pass"
+  },
+  {
+    "id": "mine-baishui-rogue",
+    "title": "芦苇口的散修",
+    "opponents": [
+      {
+        "characterId": "baishui-rogue"
+      }
+    ],
+    "defeat": "pass"
+  }
+]

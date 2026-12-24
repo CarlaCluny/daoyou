@@ -15,7 +15,7 @@
 - `aborted` 展示为“中止”，不推断为落败或特定逃跑原因。
 - 列表阵容来自开战快照；完整过程进入回放查看。
 - 进行中的战局不属于战绩；竞技归档仍遵循原有事务和权限边界。
-- 秘境整次探险路线与收获继续由探险札记负责；不混入旧 V5 战绩或他人公开分享回放。
+- 秘境整次探险路线与收获继续由探险札记负责。公开分享的回放从分享链接进入。
 
 ## 展示与布局
 
@@ -30,7 +30,7 @@
 ## 验证（2026-09-15）
 
 - `bun run lint`、`bun run build` 通过；构建保留已有大包提示。
-- `bun run test src/shared/contracts/combatV6.test.ts src/shared/combat-v6/replay.test.ts`：23 项通过，未运行全量引擎测试。
+- `bun run test packages/shared/src/contracts/combatV6.test.ts packages/shared/src/combat-v6/replay.test.ts`：23 项通过，未运行全量引擎测试。
 - 生成并检查 `0048` SQL、快照和 journal，确认唯一结构变化为 `replay` 允许 NULL；迁移已应用本地数据库，未触及其他环境。
 - 本地已有角色页面：列表只显示天骄榜／擂台，天骄榜回放可访问，原野外回放 URL 返回不存在。
 - 练功房完成一次逃离终局，当场播放和结束操作正常，不出现回放入口；只读数据库确认没有新增训练归档。

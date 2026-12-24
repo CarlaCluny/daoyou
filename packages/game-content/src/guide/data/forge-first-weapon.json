@@ -1,0 +1,29 @@
+{
+  "id": "forge-first-weapon",
+  "title": "铸一件兵器",
+  "steps": [
+    {
+      "type": "look",
+      "anchor": "forge.furnace",
+      "text": "宗门前辈让你使用这口器炉，亲手铸一件出门防身的兵器。"
+    },
+    {
+      "type": "look",
+      "anchor": "forge.archive",
+      "text": "图录可以查看已有图纸。入门兵器按炼气图纸铸造，所需材料会在炉前列明。"
+    },
+    {
+      "type": "press",
+      "anchor": "forge.furnace",
+      "text": "点器炉走近，准备教学图纸和青石。"
+    },
+    {
+      "type": "look",
+      "anchor": "forge.fire",
+      "text": "选好图纸、青石和器形，核对灵石与天地灵气的消耗，再确认开炉。等炉里出了成品，执事等你过去。"
+    },
+    {
+      "type": "end"
+    }
+  ]
+}

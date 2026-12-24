@@ -1,0 +1,272 @@
+{
+  "id": "arrival",
+  "track": "main",
+  "title": "青溪初行",
+  "beats": [
+    {
+      "id": "fall",
+      "kind": "performance",
+      "script": "arrival-fall",
+      "outcome": "entered",
+      "scene": "story",
+      "prompt": "新邻居许伯来认门，顺便问起你出门前的准备。",
+      "href": "/game/story"
+    },
+    {
+      "id": "home",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "cave-layout"
+        }
+      ],
+      "scene": "cave",
+      "prompt": "先认清洞府里的房间、灵眼之泉和出门的路。",
+      "href": "/game?guide=cave-layout"
+    },
+    {
+      "id": "identity",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "cultivator-basics"
+        }
+      ],
+      "scene": "cultivator",
+      "prompt": "看看道身状态，认清气血、法力和修行进度。",
+      "href": "/game/cultivator?guide=cultivator-basics"
+    },
+    {
+      "id": "pack",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "inventory-basics"
+        }
+      ],
+      "scene": "inventory",
+      "prompt": "打开储物袋，看看随身物品和已穿戴道装分别在哪里。",
+      "href": "/game/inventory?guide=inventory-basics"
+    },
+    {
+      "id": "creek",
+      "kind": "performance",
+      "script": "arrival-creek",
+      "outcome": "slope",
+      "scene": "story",
+      "prompt": "许伯在洞口等你，准备指一指青溪坡和诸宗山门的方向。",
+      "href": "/game/story"
+    },
+    {
+      "id": "slope",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "map-qingxi"
+        }
+      ],
+      "scene": "map",
+      "prompt": "在舆图上找到天南、太岳山与青溪坡，记住下山的方向。",
+      "href": "/game/map-v2?guide=map-qingxi"
+    },
+    {
+      "id": "gate",
+      "kind": "performance",
+      "script": "arrival-gate",
+      "outcome": "gate",
+      "scene": "story",
+      "prompt": "山门接引处摆着诸宗名册，有人可以回答你的入门疑问。",
+      "href": "/game/story"
+    },
+    {
+      "id": "door",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "fact",
+          "fact": "sect_joined"
+        }
+      ],
+      "scene": "sect",
+      "prompt": "查看诸宗与入门条件，选择合适的宗门并完成拜入。",
+      "href": "/game/sect?guide=sect-door",
+      "lesson": "sect-door"
+    },
+    {
+      "id": "ember",
+      "kind": "performance",
+      "script": "arrival-ember",
+      "outcome": "hearth",
+      "scene": "story",
+      "prompt": "入宗后，丹房的前辈留了一份药材，等着教你炼第一炉。",
+      "href": "/game/story"
+    },
+    {
+      "id": "hearth",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "alchemy-first-furnace"
+        },
+        {
+          "type": "fact",
+          "fact": "alchemy_crafted"
+        }
+      ],
+      "scene": "sect-alchemy",
+      "prompt": "将备好的4份翠芽草一起入炉，完成炼丹后查看药性与用法。",
+      "href": "/game/sect/alchemy?workspace=craft&guide=alchemy-first-furnace",
+      "mode": "all",
+      "grant": "first-furnace-lesson"
+    },
+    {
+      "id": "empty-hand",
+      "kind": "performance",
+      "script": "arrival-handy",
+      "outcome": "forge",
+      "scene": "story",
+      "prompt": "器坊前辈准备好了入门图纸，教你亲手铸一件兵器。",
+      "href": "/game/story"
+    },
+    {
+      "id": "forge",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "forge-first-weapon"
+        },
+        {
+          "type": "fact",
+          "fact": "weapon_forged"
+        }
+      ],
+      "scene": "sect-refinery",
+      "prompt": "选好图纸和青石，核对消耗，再开炉铸出第一件兵器。",
+      "href": "/game/sect/refinery?workspace=craft&guide=forge-first-weapon",
+      "mode": "all",
+      "grant": "first-weapon"
+    },
+    {
+      "id": "equip",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "weapon-equip"
+        },
+        {
+          "type": "fact",
+          "fact": "weapon_equipped"
+        }
+      ],
+      "scene": "inventory",
+      "prompt": "去储物袋穿戴一件兵器，确认它出现在已穿戴道装中。",
+      "href": "/game/inventory?guide=weapon-equip",
+      "mode": "all"
+    },
+    {
+      "id": "pouch",
+      "kind": "performance",
+      "script": "arrival-pouch",
+      "outcome": "pouch",
+      "scene": "story",
+      "prompt": "演武教习要你先定好流派、了解根基，再找一位灵兽伙伴。",
+      "href": "/game/story"
+    },
+    {
+      "id": "path",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "fact",
+          "fact": "sect_ready"
+        }
+      ],
+      "scene": "sect-onboarding",
+      "prompt": "在悟道处选择宗门流派，开启传承后再准备下山。",
+      "href": "/game/sect/onboarding?entry=path&from=story"
+    },
+    {
+      "id": "attributes",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "first-attributes"
+        }
+      ],
+      "scene": "cultivator",
+      "prompt": "看看根基怎么分配，按所学流派来加点；拿不准可以先留着，熟悉战斗后再决定。",
+      "href": "/game/cultivator?allocate=1&guide=first-attributes"
+    },
+    {
+      "id": "bag",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "guide",
+          "lesson": "beast-pouch"
+        },
+        {
+          "type": "fact",
+          "fact": "starter_beast"
+        }
+      ],
+      "scene": "beasts",
+      "prompt": "打开灵兽袋，看看跟着你的咪咪，确认携带出战与首发。",
+      "href": "/game/beasts?guide=beast-pouch",
+      "mode": "all",
+      "grant": "starter-beast"
+    },
+    {
+      "id": "tracks",
+      "kind": "performance",
+      "script": "arrival-tracks",
+      "outcome": "tracks",
+      "scene": "story",
+      "prompt": "教习请你去青溪坡查看雨后路况与生灵，回来报个平安。",
+      "href": "/game/story"
+    },
+    {
+      "id": "seek",
+      "kind": "practice",
+      "accept": [
+        {
+          "type": "fact",
+          "fact": "qingxi_met"
+        }
+      ],
+      "scene": "wild",
+      "prompt": "到青溪坡寻觅，留意遭遇的生灵；战斗、捕捉或退开后回来复命。",
+      "href": "/game/wild?nodeId=SAT_TN_08&guide=battle-basics",
+      "lesson": "battle-basics"
+    },
+    {
+      "id": "remain",
+      "kind": "performance",
+      "script": "arrival-remain",
+      "outcome": "remained",
+      "scene": "story",
+      "prompt": "把青溪坡的见闻告诉教习，再决定下一步怎样修行。",
+      "href": "/game/story"
+    },
+    {
+      "id": "entered",
+      "kind": "life",
+      "scene": "sect-affairs",
+      "prompt": "",
+      "href": "/game/sect/affairs",
+      "when": {
+        "fact": "breakthrough_available",
+        "prompt": "境界已至圆满，可以回静室看破境的准备。",
+        "href": "/game/retreat"
+      }
+    }
+  ]
+}
