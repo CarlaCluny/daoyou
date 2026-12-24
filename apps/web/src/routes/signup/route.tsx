@@ -1,32 +1,36 @@
-import { ButtonLink } from '@app/components/design-system/button';
 import {
   AuthChoiceCard,
   AuthPageShell,
   toErrorMessage,
   useAuthFeedback,
 } from '@app/components/auth';
+import { ButtonLink } from '@app/components/design-system/button';
 
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
+import { clientEnv } from '@app/lib/env';
 import { useState } from 'react';
 
 export default function SignupRoute() {
-  const { signInWithGitHub } = useAuth();
+  const { signInWithGitHub, signInWithLinuxDo } = useAuth();
   const { dialogOutlet, showErrorDialog } = useAuthFeedback();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<'GitHub' | 'LINUX DO' | null>(null);
 
-  const handleGitHubSignIn = async () => {
-    setLoading(true);
+  const handleSocialSignIn = async (
+    provider: 'GitHub' | 'LINUX DO',
+    signIn: typeof signInWithGitHub,
+  ) => {
+    setLoading(provider);
 
     try {
-      const { error } = await signInWithGitHub('/game');
+      const { error } = await signIn('/game');
 
       if (error) {
         throw error;
       }
     } catch (error) {
-      setLoading(false);
+      setLoading(null);
       showErrorDialog(
-        toErrorMessage(error as AuthActionError, 'GitHub 登录失败'),
+        toErrorMessage(error as AuthActionError, `${provider} 登录失败`),
         '登录失败',
       );
     }
@@ -59,11 +63,21 @@ export default function SignupRoute() {
             description="使用邮箱和密码创建账号，并通过验证邮件激活。"
           />
           <AuthChoiceCard
-            onClick={handleGitHubSignIn}
-            disabled={loading}
-            title={loading ? 'GitHub 登录中……' : 'GitHub 登录'}
+            onClick={() => handleSocialSignIn('GitHub', signInWithGitHub)}
+            disabled={loading !== null}
+            title={loading === 'GitHub' ? 'GitHub 登录中……' : 'GitHub 登录'}
             description="已有 GitHub 账号时可直接登录并创建账号。"
           />
+          {clientEnv.linuxDoLogin ? (
+            <AuthChoiceCard
+              onClick={() => handleSocialSignIn('LINUX DO', signInWithLinuxDo)}
+              disabled={loading !== null}
+              title={
+                loading === 'LINUX DO' ? 'LINUX DO 登录中……' : 'LINUX DO 登录'
+              }
+              description="使用 LINUX DO 社区账号直接登录并创建账号。"
+            />
+          ) : null}
         </div>
       </AuthPageShell>
       {dialogOutlet}

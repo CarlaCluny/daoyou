@@ -45,6 +45,7 @@ const environmentSchema = z
     CRON_SECRET: z.string().optional(),
     /** 逗号分隔的反向代理 IP；仅采信这些来源写入的 X-Real-IP。 */
     TRUSTED_PROXY_IPS: z.string().default(''),
+    LINUXDO_CONNECT_URL: z.url().default('https://connect.linux.do'),
     CAP_SECRET: z.string().trim()
       .refine((value) => value.length === 0 || value.length >= 16, 'must be at least 16 characters when configured')
       .optional(),

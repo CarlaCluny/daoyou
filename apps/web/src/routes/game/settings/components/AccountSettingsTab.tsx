@@ -23,8 +23,13 @@ import {
 import type { AuthActionError } from '@app/lib/auth/authState';
 import { toAuthActionError } from '@app/lib/auth/authState';
 import { authClient } from '@app/lib/auth/client';
+import { clientEnv } from '@app/lib/env';
 import type { AccountSetPasswordResponse } from '@daoyou/contracts/account';
 import type { ApiFailure } from '@daoyou/contracts/http';
+import {
+  LINUXDO_PROVIDER_ID,
+  isLinuxDoPlaceholderEmail,
+} from '@daoyou/contracts/linuxdo';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -66,6 +71,22 @@ export function AccountSettingsTab() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [linuxDoBinding, setLinuxDoBinding] = useState(false);
+  const [linuxDoMessage, setLinuxDoMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(() => {
+    const search = new URLSearchParams(window.location.search);
+    if (search.get('bind') !== LINUXDO_PROVIDER_ID || !search.has('error'))
+      return null;
+    return {
+      type: 'error',
+      text:
+        search.get('error') === 'account_already_linked_to_different_user'
+          ? '此 LINUX DO 账号已绑定其他用户。'
+          : 'LINUX DO 绑定未完成，请重试。',
+    };
+  });
   const [githubBinding, setGithubBinding] = useState(false);
   const [githubMessage, setGithubMessage] = useState<{
     type: 'success' | 'error';
@@ -114,6 +135,10 @@ export function AccountSettingsTab() {
 
   const passwordMode = useMemo(() => getPasswordMode(accounts), [accounts]);
   const hasGithub = accounts.some((account) => account.providerId === 'github');
+  const hasLinuxDo = accounts.some(
+    (account) => account.providerId === LINUXDO_PROVIDER_ID,
+  );
+  const hasRealEmail = !isLinuxDoPlaceholderEmail(user?.email);
   const passwordConfirmationError =
     newPassword || confirmPassword
       ? validatePasswordConfirmation(newPassword, confirmPassword)
@@ -211,6 +236,27 @@ export function AccountSettingsTab() {
         text: toErrorMessage(toAuthActionError(error), 'GitHub 绑定失败'),
       });
       setGithubBinding(false);
+    }
+  };
+
+  const handleBindLinuxDo = async () => {
+    if (hasLinuxDo || linuxDoBinding) return;
+
+    setLinuxDoBinding(true);
+    setLinuxDoMessage(null);
+
+    const { error } = await authClient.linkSocial({
+      provider: LINUXDO_PROVIDER_ID,
+      callbackURL: '/game/settings?tab=account',
+      errorCallbackURL: `/game/settings?tab=account&bind=${LINUXDO_PROVIDER_ID}`,
+    });
+
+    if (error) {
+      setLinuxDoMessage({
+        type: 'error',
+        text: toErrorMessage(toAuthActionError(error), 'LINUX DO 绑定失败'),
+      });
+      setLinuxDoBinding(false);
     }
   };
 
@@ -316,10 +362,14 @@ export function AccountSettingsTab() {
         <SettingsSection>
           <SettingsField label="用户 ID" value={user?.id ?? '—'} mono />
           <SettingsField label="昵称" value={user?.name || '—'} />
-          <SettingsField label="邮箱" value={user?.email || '—'} mono />
+          <SettingsField
+            label="邮箱"
+            value={hasRealEmail ? user?.email || '—' : '未绑定'}
+            mono
+          />
           <SettingsField
             label="邮箱验证"
-            value={user?.emailVerified ? '已验证' : '未验证'}
+            value={hasRealEmail && user?.emailVerified ? '已验证' : '未验证'}
           />
           <SettingsField
             label="账号创建时间"
@@ -327,91 +377,93 @@ export function AccountSettingsTab() {
           />
         </SettingsSection>
 
-        <SettingsSection
-          title="密码维护"
-          description={
-            passwordMode === 'change'
-              ? '使用当前密码更新登录密码。'
-              : '当前账号尚未设置密码，可在此添加邮箱密码登录方式。'
-          }
-        >
-          <div className="grid gap-4">
-            {passwordMode === 'change' ? (
+        {hasRealEmail ? (
+          <SettingsSection
+            title="密码维护"
+            description={
+              passwordMode === 'change'
+                ? '使用当前密码更新登录密码。'
+                : '当前账号尚未设置密码，可在此添加邮箱密码登录方式。'
+            }
+          >
+            <div className="grid gap-4">
+              {passwordMode === 'change' ? (
+                <InputField
+                  label="当前密码"
+                  type="password"
+                  value={currentPassword}
+                  onValueChange={setCurrentPassword}
+                  error={currentPassword ? undefined : currentPasswordError}
+                  disabled={passwordSubmitting}
+                  size="sm"
+                  labelClassName={settingsLabelClass}
+                />
+              ) : null}
               <InputField
-                label="当前密码"
+                label={passwordMode === 'change' ? '新密码' : '登录密码'}
                 type="password"
-                value={currentPassword}
-                onValueChange={setCurrentPassword}
-                error={currentPassword ? undefined : currentPasswordError}
+                value={newPassword}
+                onValueChange={setNewPassword}
                 disabled={passwordSubmitting}
                 size="sm"
                 labelClassName={settingsLabelClass}
               />
-            ) : null}
-            <InputField
-              label={passwordMode === 'change' ? '新密码' : '登录密码'}
-              type="password"
-              value={newPassword}
-              onValueChange={setNewPassword}
-              disabled={passwordSubmitting}
-              size="sm"
-              labelClassName={settingsLabelClass}
-            />
-            <InputField
-              label="确认密码"
-              type="password"
-              value={confirmPassword}
-              onValueChange={setConfirmPassword}
-              error={passwordConfirmationError}
-              disabled={passwordSubmitting}
-              size="sm"
-              labelClassName={settingsLabelClass}
-            />
+              <InputField
+                label="确认密码"
+                type="password"
+                value={confirmPassword}
+                onValueChange={setConfirmPassword}
+                error={passwordConfirmationError}
+                disabled={passwordSubmitting}
+                size="sm"
+                labelClassName={settingsLabelClass}
+              />
 
-            {passwordMode === 'change' ? (
-              <label
-                className={`flex items-center justify-between gap-3 ${passwordSubmitting ? 'cursor-not-allowed opacity-50' : ''}`}
-              >
-                <span className="text-ink min-w-0 text-sm leading-6">
-                  更新后退出其他设备
-                </span>
-                <Switch
-                  checked={revokeOtherSessions}
-                  onCheckedChange={setRevokeOtherSessions}
-                  disabled={passwordSubmitting}
-                  aria-label="更新后退出其他设备"
-                />
-              </label>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="primary"
-                onClick={handlePasswordSubmit}
-                disabled={!canSubmitPassword}
-                loading={passwordSubmitting}
-                loadingLabel="处理中……"
-              >
-                {passwordMode === 'change' ? '修改密码' : '设置密码'}
-              </Button>
               {passwordMode === 'change' ? (
-                <ButtonLink
-                  href={buildEmailOtpTarget('/forgot-password', {
-                    email: user?.email,
-                  })}
-                  variant="secondary"
+                <label
+                  className={`flex items-center justify-between gap-3 ${passwordSubmitting ? 'cursor-not-allowed opacity-50' : ''}`}
                 >
-                  忘记当前密码？邮件重置
-                </ButtonLink>
+                  <span className="text-ink min-w-0 text-sm leading-6">
+                    更新后退出其他设备
+                  </span>
+                  <Switch
+                    checked={revokeOtherSessions}
+                    onCheckedChange={setRevokeOtherSessions}
+                    disabled={passwordSubmitting}
+                    aria-label="更新后退出其他设备"
+                  />
+                </label>
               ) : null}
-              {passwordMessage ? (
-                <SettingsMessage type={passwordMessage.type}>
-                  {passwordMessage.text}
-                </SettingsMessage>
-              ) : null}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="primary"
+                  onClick={handlePasswordSubmit}
+                  disabled={!canSubmitPassword}
+                  loading={passwordSubmitting}
+                  loadingLabel="处理中……"
+                >
+                  {passwordMode === 'change' ? '修改密码' : '设置密码'}
+                </Button>
+                {passwordMode === 'change' ? (
+                  <ButtonLink
+                    href={buildEmailOtpTarget('/forgot-password', {
+                      email: user?.email,
+                    })}
+                    variant="secondary"
+                  >
+                    忘记当前密码？邮件重置
+                  </ButtonLink>
+                ) : null}
+                {passwordMessage ? (
+                  <SettingsMessage type={passwordMessage.type}>
+                    {passwordMessage.text}
+                  </SettingsMessage>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </SettingsSection>
+          </SettingsSection>
+        ) : null}
 
         <SettingsSection
           title="GitHub 绑定"
@@ -444,6 +496,40 @@ export function AccountSettingsTab() {
             </SettingsMessage>
           ) : null}
         </SettingsSection>
+
+        {clientEnv.linuxDoLogin || hasLinuxDo ? (
+          <SettingsSection
+            title="LINUX DO 绑定"
+            description={
+              accountsLoading
+                ? '正在读取绑定状态……'
+                : hasLinuxDo
+                  ? '当前账号已绑定 LINUX DO。'
+                  : '绑定后可使用 LINUX DO 登录当前账号。'
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                variant={hasLinuxDo ? 'secondary' : 'primary'}
+                onClick={handleBindLinuxDo}
+                disabled={accountsLoading || hasLinuxDo}
+                loading={linuxDoBinding}
+                loadingLabel="跳转中……"
+              >
+                {hasLinuxDo ? '已绑定' : '绑定 LINUX DO'}
+              </Button>
+            </div>
+
+            {linuxDoMessage ? (
+              <SettingsMessage
+                type={linuxDoMessage.type}
+                className="mt-3 block"
+              >
+                {linuxDoMessage.text}
+              </SettingsMessage>
+            ) : null}
+          </SettingsSection>
+        ) : null}
 
         <SettingsSection
           title="跨服转移"

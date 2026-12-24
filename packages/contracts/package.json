@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./linuxdo": {
+      "types": "./dist/linuxdo.d.ts",
+      "default": "./dist/linuxdo.js"
+    },
     "./party": {
       "types": "./dist/party.d.ts",
       "default": "./dist/party.js"

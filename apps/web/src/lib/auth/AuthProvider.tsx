@@ -4,6 +4,7 @@ import {
   trackGame,
 } from '@app/lib/analytics';
 import { clearDirectChatStorage } from '@app/lib/social/drafts';
+import { LINUXDO_PROVIDER_ID } from '@daoyou/contracts/linuxdo';
 import type { ReactNode } from 'react';
 import {
   AuthContext,
@@ -135,6 +136,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   };
 
+  const signInWithLinuxDo: AuthContextType['signInWithLinuxDo'] = async (
+    callbackURL = '/game',
+  ) => {
+    const { error } = await authClient.signIn.social({
+      provider: LINUXDO_PROVIDER_ID,
+      additionalData: { acquisition: acquisitionLabel() },
+      callbackURL,
+      errorCallbackURL: '/login',
+    });
+
+    return {
+      error: toAuthActionError(error),
+    };
+  };
+
   const requestPasswordReset: AuthContextType['requestPasswordReset'] = async (
     email,
     captchaPayload,
@@ -189,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithEmailOtp,
         verifyEmailOtp,
         signInWithGitHub,
+        signInWithLinuxDo,
         requestPasswordReset,
         resetPassword,
         signOut,

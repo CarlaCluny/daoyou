@@ -1,4 +1,5 @@
 import { getRuntimeEnvironment } from '@server/lib/config/environment.js';
+import { isLinuxDoPlaceholderEmail } from '@daoyou/contracts/linuxdo';
 import nodemailer from 'nodemailer';
 
 export function createSmtpTransporter() {
@@ -34,6 +35,7 @@ export async function sendViaSmtp(
   subject: string,
   content: string,
 ) {
+  if (isLinuxDoPlaceholderEmail(email)) return;
   const { transporter, from } = createSmtpTransporter();
   const html = content
     .split('\n')

@@ -27,6 +27,7 @@ const PAGE_SIZE = 20;
 const PROVIDER_LABELS: Record<string, string> = {
   credential: '邮箱密码',
   github: 'GitHub',
+  linuxdo: 'LINUX DO',
 };
 const TABS = [
   { id: 'profile', label: '基本资料' },

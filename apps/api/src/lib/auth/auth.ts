@@ -1,6 +1,7 @@
 import { collectGrowth } from '@server/growth/collection.js';
 import { ACQUISITION_HEADER, parseAcquisition } from '@daoyou/contracts/acquisition';
-import { getOAuthState } from 'better-auth/api';
+import { APIError, getOAuthState } from 'better-auth/api';
+import { isLinuxDoPlaceholderEmail } from '@daoyou/contracts/linuxdo';
 import { playerAcquisitions } from '../drizzle/schema.js';
 import { getRuntimeEnvironment } from '@server/lib/config/environment.js';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
@@ -8,6 +9,7 @@ import { i18n, type TranslationDictionary } from '@better-auth/i18n';
 import { betterAuth } from 'better-auth';
 import { admin } from 'better-auth/plugins/admin';
 import { emailOTP } from 'better-auth/plugins/email-otp';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { sendViaSmtp } from '../admin/smtp.js';
 import { db } from '../drizzle/db.js';
 import { getPublicWebOrigins } from '../http/origins.js';
@@ -20,6 +22,7 @@ import {
   getCookieDomainConfig,
   getCrossSiteCookieConfig,
 } from './cookieDomain.js';
+import { getLinuxDoProviderConfigs } from './linuxdo.js';
 import { BETTER_AUTH_SCHEMA_NAME, betterAuthSchema } from './schema.js';
 
 function getRequiredEnv(name: 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL') {
@@ -106,7 +109,7 @@ const zhAuthTranslations = {
   EMAIL_CAN_NOT_BE_UPDATED: '暂不支持修改邮箱',
   CREDENTIAL_ACCOUNT_NOT_FOUND: '未找到对应的密码登录记录',
   SESSION_EXPIRED: '会话已失效，请重新登录后再试',
-  SOCIAL_ACCOUNT_ALREADY_LINKED: '此 GitHub 账号已绑定其他用户',
+  SOCIAL_ACCOUNT_ALREADY_LINKED: '此第三方账号已绑定其他用户',
   INVALID_CALLBACK_URL: '回传地址无效，请稍后重试',
   INVALID_REDIRECT_URL: '跳转地址无效，请稍后重试',
   INVALID_ERROR_CALLBACK_URL: '错误回传地址无效，请稍后重试',
@@ -188,6 +191,8 @@ export const auth = betterAuth({
       enabled: true,
       trustedProviders: ['github'],
       updateUserInfoOnLink: true,
+      // 仅影响已登录用户主动绑定；LINUX DO 账号只有占位邮箱，必然与本地不同。
+      allowDifferentEmails: true,
     },
   },
   user: {
@@ -209,6 +214,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    genericOAuth({ config: getLinuxDoProviderConfigs() }),
     i18n({
       defaultLocale: 'zh',
       translations: {
@@ -276,7 +282,14 @@ export const auth = betterAuth({
             }
           }
         },
-        async before(user) {
+        async before(user, context) {
+          // 占位邮箱只能由第三方回调创建，防止他人抢注后挡住真正的用户。
+          if (
+            isLinuxDoPlaceholderEmail(user.email) &&
+            !context?.path?.startsWith('/callback/')
+          ) {
+            throw new APIError('BAD_REQUEST', { message: '邮箱格式错误' });
+          }
           return {
             data: {
               ...user,

@@ -40,6 +40,9 @@ export interface AuthContextType {
   signInWithGitHub: (
     callbackURL?: string,
   ) => Promise<{ error: AuthActionError | null }>;
+  signInWithLinuxDo: (
+    callbackURL?: string,
+  ) => Promise<{ error: AuthActionError | null }>;
   requestPasswordReset: (
     email: string,
     captchaPayload?: string,

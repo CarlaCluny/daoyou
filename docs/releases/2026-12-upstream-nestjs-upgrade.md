@@ -41,6 +41,14 @@
 | `TRUSTED_PROXY_IPS` | 在反向代理后部署时填写代理 IP，否则所有玩家会被当成同一个来源限流；代理必须用真实客户端 IP 覆盖 `X-Real-IP` 请求头 |
 | `PLAY_VERIFICATION` | 上游新增的游玩验证，默认开启 |
 
+## LINUX DO 登录
+
+1. 在 `https://connect.linux.do` 申请接入，回调地址填 `<BETTER_AUTH_URL>/api/auth/callback/linuxdo`。
+2. API 配置 `LINUXDO_CLIENT_ID` 和 `LINUXDO_CLIENT_SECRET`。
+3. 构建前端时设置 `VITE_LINUXDO_LOGIN=on`，登录、注册和账号设置页才会显示入口。
+
+系统按论坛用户 ID 识别账号，不使用 LINUX DO 返回的邮箱，也不会自动并入同邮箱的已有账号。老玩家应先登录原账号，再到账号设置中绑定。通过 LINUX DO 新注册的账号没有真实邮箱，收不到邮件，也不能设置密码登录。
+
 ## 已知不兼容
 
 `android-native` 客户端的代码已保留，但不能连接新版 API：验证码由 Altcha 换成 Cap，闭关改为流式接口，副本战斗接口也已更换。需要另行适配。

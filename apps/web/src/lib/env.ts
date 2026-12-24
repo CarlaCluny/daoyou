@@ -17,6 +17,7 @@ function getOptionalEnv(...names: string[]): string | undefined {
 export const clientEnv = {
   shareCultivator: getOptionalEnv('VITE_SHARE_CULTIVATOR') === 'on',
   shareBeast: getOptionalEnv('VITE_SHARE_BEAST') === 'on',
+  linuxDoLogin: getOptionalEnv('VITE_LINUXDO_LOGIN') === 'on',
   umamiScript: getOptionalEnv('VITE_UMAMI_SCRIPT_URL')?.trim(),
   umamiWebsiteId: getOptionalEnv('VITE_UMAMI_WEBSITE_ID')?.trim(),
   apiBaseUrl: getOptionalEnv('VITE_API_BASE_URL')?.replace(/\/+$/, ''),

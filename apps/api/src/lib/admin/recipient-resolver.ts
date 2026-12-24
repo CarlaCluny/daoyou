@@ -1,3 +1,4 @@
+import { isLinuxDoPlaceholderEmail } from '@daoyou/contracts/linuxdo';
 import { authUsers } from '@server/lib/auth/schema.js';
 import { getExecutor } from '@server/lib/drizzle/db.js';
 import { cultivators } from '@server/lib/drizzle/schema.js';
@@ -86,6 +87,7 @@ export async function resolveEmailRecipients(
     .where(and(...authUserConditions));
 
   for (const user of users) {
+    if (isLinuxDoPlaceholderEmail(user.email)) continue;
     if (needCultivatorFilter) {
       const activeCultivator = activeCultivatorMap.get(user.id);
 
