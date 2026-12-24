@@ -477,6 +477,384 @@
       "when": 1790763373539,
       "tag": "0067_preserve_legacy_material_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1791879602110,
+      "tag": "0068_upstream_0061_sponsorship_subscription_pass",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1791884582274,
+      "tag": "0069_upstream_0062_channel_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1791942407861,
+      "tag": "0070_upstream_0063_chat_sect_identifier",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1791959725140,
+      "tag": "0071_upstream_0064_spirit_fruit_cultivation_boost",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1791960132857,
+      "tag": "0072_upstream_0065_wanderer_book_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1792056360753,
+      "tag": "0073_upstream_0066_strange_the_hood",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1792637821975,
+      "tag": "0074_upstream_0067_sponsorship_order_recipients",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1792904286108,
+      "tag": "0075_upstream_0068_smiling_outlaw_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1792922870739,
+      "tag": "0076_upstream_0069_small_wrecking_crew",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1792933686067,
+      "tag": "0077_upstream_0070_manual_slot_code_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1793614886892,
+      "tag": "0078_upstream_0071_dungeon_scenario_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1793763146879,
+      "tag": "0079_upstream_0072_dungeon_jobs_per_node_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794198200020,
+      "tag": "0080_upstream_0074_ai_usage_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794295644387,
+      "tag": "0081_upstream_0075_perennial_spirit_garden",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794545072246,
+      "tag": "0082_upstream_0076_social_mentorship",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1794559576609,
+      "tag": "0083_upstream_0077_achievements_and_graduation",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1794562399944,
+      "tag": "0084_upstream_0078_achievement_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1794896530456,
+      "tag": "0085_upstream_0079_achievement_reputation_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795422352705,
+      "tag": "0086_upstream_0080_alchemy_contest",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795576930486,
+      "tag": "0087_upstream_0081_baixiao_meet",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795593510222,
+      "tag": "0088_upstream_0082_ancient_demon_invasion_and_parties",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795676270871,
+      "tag": "0089_upstream_0083_baixiao_exorcism_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795688608550,
+      "tag": "0090_upstream_0084_alchemy_contest_completion_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795690524895,
+      "tag": "0091_upstream_0085_weekly_activity_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795765808456,
+      "tag": "0092_upstream_0086_unified_battle_vitals",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795787853862,
+      "tag": "0093_upstream_0087_remove_ancient_demon_invasion_replays",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795848232752,
+      "tag": "0094_upstream_0088_cultivator_avatars",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795945815439,
+      "tag": "0095_upstream_0089_cultivator_avatar_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796099244630,
+      "tag": "0096_upstream_0090_cultivator_avatar_trash",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796099324785,
+      "tag": "0097_upstream_0091_cultivator_attribute_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796290068662,
+      "tag": "0098_upstream_0092_invasion_enemy_content_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796294603754,
+      "tag": "0099_upstream_0093_combat_activity_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796299596282,
+      "tag": "0100_upstream_0094_history_retention_and_legacy_retirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796312256151,
+      "tag": "0101_upstream_0095_party_formations",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796363572164,
+      "tag": "0102_upstream_0096_auction_matching",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796398472007,
+      "tag": "0103_upstream_0097_friend_trades_and_message_ext",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796401181285,
+      "tag": "0104_upstream_0098_trade_invitation_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796404625703,
+      "tag": "0105_upstream_0099_friend_trade_daily_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796455499064,
+      "tag": "0106_upstream_0100_play_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796470335658,
+      "tag": "0107_upstream_0101_wanderer_item_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796540675452,
+      "tag": "0108_upstream_0102_frozen_enemy_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796617500195,
+      "tag": "0109_upstream_0103_baixiao_cap_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796631699574,
+      "tag": "0110_upstream_0104_captcha_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796962880330,
+      "tag": "0111_upstream_0105_wanderer_bag_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1797408051151,
+      "tag": "0112_upstream_0106_red_packet_max_realm",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1797490593924,
+      "tag": "0113_upstream_0107_dungeon_quick_unlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797500628130,
+      "tag": "0114_upstream_0108_shop_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797512540069,
+      "tag": "0115_upstream_0109_auto_strategy_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1797562551720,
+      "tag": "0116_upstream_0110_player_acquisitions",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797580629688,
+      "tag": "0117_upstream_0111_player_growth",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797826375933,
+      "tag": "0118_upstream_0112_subscription_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797826384419,
+      "tag": "0119_upstream_0113_role_subscription_cutover",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797843531200,
+      "tag": "0120_upstream_0114_share_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797843591200,
+      "tag": "0121_retire_legacy_tianling_runs",
+      "breakpoints": true
     }
   ]
 }

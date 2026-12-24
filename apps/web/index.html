@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/app-boot/boot-logo.webp"
+      as="image"
+      type="image/webp"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      href="/assets/app-boot/boot-title-wanjie-yanji.svg"
+      as="image"
+      type="image/svg+xml"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      href="/assets/app-boot/boot-seal-wanjie-yanji.svg"
+      as="image"
+      type="image/svg+xml"
+      fetchpriority="high"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3efe7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="万界道友•衍极界" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      if (navigator.standalone === true) {
+        document.documentElement.dataset.iosStandalone = '';
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --app-surface-color: #f3efe7;
+        --app-boot-text: #2c1810;
+        --app-boot-glow: rgba(255, 253, 247, 0.94);
+        --app-safe-top: env(safe-area-inset-top, 0px);
+        --app-bottom-reserve: env(
+          safe-area-max-inset-bottom,
+          env(safe-area-inset-bottom, 0px)
+        );
+      }
+
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+        --app-surface-color: #151e1e;
+        --app-boot-text: #e9dfc9;
+        --app-boot-glow: #253432;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background-color: var(--app-surface-color);
+      }
+
+      #root {
+        min-height: 100dvh;
+      }
+
+      .app-system-top {
+        display: none;
+      }
+
+      /* iOS Home Screen apps can blur content below the status bar. A fixed,
+         painted edge selects a solid system background; 12px is its minimum
+         paint area, not a guessed status-bar height. Keep below modal layers. */
+      html[data-ios-standalone]:not(:fullscreen):not(:has(:fullscreen)) {
+        --app-safe-top: max(env(safe-area-inset-top, 0px), 12px);
+      }
+
+      html[data-ios-standalone]:not(:fullscreen):not(:has(:fullscreen))
+        .app-system-top {
+        position: fixed;
+        z-index: 45;
+        inset: 0 0 auto;
+        display: block;
+        height: var(--app-safe-top);
+        pointer-events: none;
+        background-color: var(--app-surface-color);
+      }
+
+      .app-boot-screen {
+        box-sizing: border-box;
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        padding-top: calc(var(--app-safe-top) + 1rem);
+        padding-right: calc(env(safe-area-inset-right, 0px) + 1rem);
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+        padding-left: calc(env(safe-area-inset-left, 0px) + 1rem);
+        color: var(--app-boot-text);
+        text-align: center;
+        background:
+          linear-gradient(
+            var(--app-surface-color),
+            transparent 18%,
+            transparent 82%,
+            var(--app-surface-color)
+          ),
+          radial-gradient(
+            circle at 49% 42%,
+            var(--app-boot-glow) 0,
+            var(--app-surface-color) 75%
+          ),
+          var(--app-surface-color);
+      }
+
+      .app-boot-content {
+        display: flex;
+        width: min(21.25rem, 88vw);
+        transform: translateY(-0.65rem);
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .app-boot-logo {
+        display: block;
+        width: clamp(9rem, 46vw, 11.25rem);
+        height: auto;
+        user-select: none;
+        filter: drop-shadow(0 7px 5px rgba(44, 24, 16, 0.12));
+      }
+
+      :root[data-theme='dark'] .app-boot-logo {
+        filter: brightness(1.2) drop-shadow(0 7px 9px rgba(0, 0, 0, 0.4));
+      }
+
+      :root[data-theme='dark']
+        :is(
+          .app-boot-title-image,
+          .app-boot-message-image,
+          .app-boot-motto img
+        ) {
+        filter: grayscale(1) invert(1) sepia(0.22);
+      }
+
+      .app-boot-title-lockup {
+        display: flex;
+        width: min(20rem, 86vw);
+        margin-top: 2.5rem;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      .app-boot-title-image {
+        display: block;
+        width: 100%;
+        height: auto;
+        user-select: none;
+      }
+
+      .app-boot-seal-image {
+        display: block;
+        width: 2.25rem;
+        height: 2.25rem;
+        margin-top: 0.5rem;
+        margin-right: 0.4rem;
+        user-select: none;
+      }
+
+      .ink-loading-bar {
+        --ink-loading-track: color-mix(
+          in srgb,
+          var(--app-boot-text) 14%,
+          transparent
+        );
+        --ink-loading-segment: color-mix(
+          in srgb,
+          var(--app-boot-text) 82%,
+          transparent
+        );
+
+        position: relative;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--ink-loading-track);
+      }
+
+      .ink-loading-bar[data-tone='inverse'] {
+        --ink-loading-track: rgba(231, 220, 198, 0.18);
+        --ink-loading-segment: rgba(231, 220, 198, 0.88);
+      }
+
+      .ink-loading-bar[data-tone='accent'] {
+        --ink-loading-track: color-mix(
+          in srgb,
+          var(--color-crimson, #c1121f) 10%,
+          transparent
+        );
+        --ink-loading-segment: color-mix(
+          in srgb,
+          var(--color-crimson, #c1121f) 92%,
+          transparent
+        );
+      }
+
+      .ink-loading-bar[data-size='boot'] {
+        width: min(13.5rem, 68vw);
+        margin-top: 2rem;
+      }
+
+      .ink-loading-bar[data-size='scene'] {
+        width: min(10rem, 48vw);
+      }
+
+      .ink-loading-bar[data-size='inline'] {
+        width: min(6rem, 36vw);
+        height: 1.5px;
+      }
+
+      .ink-loading-bar[data-size='navigation'] {
+        width: 100%;
+        height: 2px;
+        border-radius: 0;
+      }
+
+      .ink-loading-bar__segment {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 34%;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--ink-loading-segment),
+          transparent
+        );
+        transform: translateX(-110%);
+        animation: ink-loading-bar-cycle 1.6s ease-in-out infinite;
+      }
+
+      .ink-loading-bar[data-size='navigation'] .ink-loading-bar__segment {
+        width: 24%;
+        animation-duration: 1.25s;
+      }
+
+      .ink-loading-delay {
+        visibility: hidden;
+        animation: ink-loading-reveal 1ms linear 180ms forwards;
+      }
+
+      @keyframes ink-loading-bar-cycle {
+        to {
+          transform: translateX(405%);
+        }
+      }
+
+      @keyframes ink-loading-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+
+      .app-boot-message-image {
+        display: block;
+        width: min(18.5rem, 82vw);
+        height: auto;
+        margin-top: 0.55rem;
+        user-select: none;
+      }
+
+      .app-boot-motto {
+        position: absolute;
+        right: calc(env(safe-area-inset-right, 0px) + 1.5rem);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 3rem);
+        left: calc(env(safe-area-inset-left, 0px) + 1.5rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        opacity: 0.48;
+      }
+
+      .app-boot-motto span {
+        width: min(2.75rem, 12vw);
+        border-top: 1px solid
+          color-mix(in srgb, var(--app-boot-text) 72%, transparent);
+      }
+
+      .app-boot-motto img {
+        display: block;
+        width: min(15rem, 66vw);
+        height: auto;
+        user-select: none;
+      }
+
+      @media (max-height: 620px) {
+        .app-boot-content {
+          transform: translateY(-0.35rem);
+        }
+
+        .app-boot-logo {
+          width: clamp(6.5rem, 31vh, 8rem);
+        }
+
+        .app-boot-title-lockup {
+          width: min(17rem, 78vw);
+          margin-top: 0.75rem;
+        }
+
+        .app-boot-seal-image {
+          width: 1.8rem;
+          height: 1.8rem;
+          margin-top: 0.3rem;
+          margin-right: 0.3rem;
+        }
+
+        .ink-loading-bar[data-size='boot'] {
+          width: min(11.5rem, 58vw);
+          margin-top: 0.9rem;
+        }
+
+        .app-boot-message-image {
+          width: min(11.5rem, 58vw);
+          margin-top: 0.2rem;
+        }
+
+        .app-boot-motto {
+          bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ink-loading-bar__segment,
+        .ink-loading-bar[data-size='navigation'] .ink-loading-bar__segment {
+          width: 42%;
+          transform: translateX(70%);
+          animation: none;
+        }
+      }
+    </style>
+    <script>
+      // Apply the browser-local theme before the boot screen can paint.
+      // Keep the storage key and supported versions in sync with game-setting.ts.
+      (() => {
+        let preference;
+        try {
+          const saved = JSON.parse(localStorage.getItem('game-setting'));
+          if (saved?.version === 1 || saved?.version === 2) {
+            preference = saved.colorScheme;
+          }
+        } catch {
+          // Use the system preference when storage is unavailable.
+        }
+
+        const root = document.documentElement;
+        const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+        root.dataset.theme =
+          preference === 'dark' || preference === 'light'
+            ? preference
+            : systemTheme;
+        document.querySelector('meta[name="theme-color"]').content =
+          getComputedStyle(root).getPropertyValue('--app-surface-color').trim();
+      })();
+    </script>
+    <title>加载中…… | 万界道友•衍极界</title>
+  </head>
+
+  <body>
+    <div class="app-system-top" aria-hidden="true"></div>
+    <div id="root">
+      <div
+        class="app-boot-screen"
+        role="status"
+        aria-live="polite"
+        aria-label="万界道友•衍极界正在加载"
+      >
+        <div class="app-boot-content">
+          <img
+            aria-hidden="true"
+            alt=""
+            class="app-boot-logo"
+            src="/assets/app-boot/boot-logo.webp"
+            draggable="false"
+            fetchpriority="high"
+          />
+          <div class="app-boot-title-lockup" aria-hidden="true">
+            <img
+              alt=""
+              class="app-boot-title-image"
+              src="/assets/app-boot/boot-title-wanjie-yanji.svg"
+              draggable="false"
+              fetchpriority="high"
+            />
+            <img
+              alt=""
+              class="app-boot-seal-image"
+              src="/assets/app-boot/boot-seal-wanjie-yanji.svg"
+              draggable="false"
+              fetchpriority="high"
+            />
+          </div>
+          <div
+            class="ink-loading-bar"
+            data-tone="ink"
+            data-size="boot"
+            aria-hidden="true"
+          >
+            <span class="ink-loading-bar__segment"></span>
+          </div>
+          <img
+            aria-hidden="true"
+            alt=""
+            class="app-boot-message-image"
+            src="/assets/app-boot/boot-message-wanjie-yanji.svg"
+            draggable="false"
+          />
+        </div>
+        <div class="app-boot-motto" aria-hidden="true">
+          <span></span>
+          <img alt="" src="/assets/app-boot/boot-motto-wanjie-yanji.svg" draggable="false" />
+          <span></span>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

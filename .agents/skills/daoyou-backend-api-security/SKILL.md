@@ -1,89 +1,39 @@
 ---
 name: daoyou-backend-api-security
-description: Daoyou Hono API、认证、授权、Better Auth、ALTCHA、admin、internal cron、LLM header 安全和服务端输入校验指南。Use when adding or modifying src/server routes, middleware, auth, admin endpoints, cron/internal endpoints, shared contracts, LLM provider handling, API validation, or security-relevant frontend auth/admin loaders in this repo. Does not cover ordinary page styling or navigation.
+description: Daoyou NestJS 请求边界、认证授权和 LLM 安全。修改控制器、中间件、请求解析、认证入口、管理权限、内部任务、实时握手或 LLM 提供方时使用。普通页面样式与导航不触发。
 ---
 
 # Daoyou Backend API Security
 
-## Read First
+Follow the affected controller or transport entrypoint through its guard, parser and owning application service. Paths below are relative to `apps/api/src` unless specified. Read the relevant section below and the shared API and verification rules in [AGENTS.md](../../../AGENTS.md).
 
-- `src/server/app.ts`
-- `src/server/routes/api/index.ts`
-- `src/server/routes/internal/cron.router.ts`
-- `src/server/lib/hono/middleware.ts`
-- `src/server/lib/auth/auth.ts`
-- `src/server/lib/auth/hono.ts`
-- `src/server/utils/aiClient.ts`
-- `src/shared/config/llm.ts`
-- `src/shared/config/llmRouting.ts`
-- `src/shared/contracts`
+## HTTP, identity and authorization
 
-## API Boundary Facts
+- `auth/access.guard.ts` defaults to `user`. Choose `@Access('public' | 'user' | 'active' | 'admin' | 'account-admin')` based on the endpoint. `active` supplies only an `activeCultivatorRef` in addition to the user. Check ownership where a service reads or mutates a resource. `admin` accepts `ADMIN_USER_IDS` or legacy `ADMIN_EMAILS`, while `account-admin` requires `ADMIN_USER_IDS`.
+- Keep login, signup, password reset, OTP and Cap flows in `lib/auth/handler.ts`. Run Better Auth's raw Node handler before business body parsing. Preserve individual `Set-Cookie` headers in HTTP guards and both accepted and rejected native WebSocket handshakes. `realtime/realtime.adapter.ts` owns upgrade admission and pending handshakes. Feature services own identity and connection quotas.
+- Use `http/json-body.ts` for business JSON. Keep its parameter factory synchronous because Nest passes a factory's return value to the first pipe without awaiting it. Read raw bytes in that pipe after guards. The reader leaves content encoding untouched. Business bodies have a 128 MiB limit and the webhook has a separate 256 KiB limit.
+- Use `http/first-query.ts` for business queries. It reads the original URL with Express query parsing disabled, avoiding Express's 1,000-key cap. Query objects keep the first decoded key, named reads prefer a literal key over encoded aliases, and malformed UTF-8 escapes are preserved. Preserve each route's existing parse and validation error contract.
+- Keep `NotFoundModule` last in `AppModule.imports` so concrete routes win. Keep authorization fallbacks limited to their existing namespaces.
+- Internal HTTP jobs use `@Access('public')` with `InternalCronGuard`, which checks the Bearer secret when configured. Missing `CRON_SECRET` fails production startup validation. Non-production without a configured secret allows the request.
 
-- API server is Hono.
-- `/api/auth/*` is handled by Better Auth through `src/server/lib/auth/hono.ts`.
-- `jsonError()` handles Zod errors and uncaught API errors for `/api/*` and `/internal/*`, but auth is registered before that middleware.
-- Frontend route loaders are UX guards only. Backend handlers are the security boundary.
-- Existing auth middleware:
-  - `requireUser()` for logged-in users.
-  - `requireActiveCultivatorRef()` resolves identity and sets `user` / `activeCultivatorRef`; it does not hydrate a full cultivator or inject a DB executor.
-  - `requireAdmin()` uses `adminAccess.ts` (`ADMIN_USER_IDS` or legacy `ADMIN_EMAILS`). `requireBetterAuthAdmin()` requires a configured user ID for account administration.
-  - `validateJson()` and `validateQuery()` for Zod parsing.
-- Inspect each admin subroute for middleware registration; do not assume a filename or frontend loader supplies authorization.
-- `/internal/cron/*` uses `Authorization: Bearer ${CRON_SECRET}`, not user sessions. In production, missing `CRON_SECRET` returns 500.
+## LLM requests and jobs
 
-## LLM Security Facts
+- All model calls use server-configured credentials and endpoints owned by `lib/llm/providers.ts`. BYOK is retired: HTTP/WS entrypoints ignore old `x-llm-*` headers, CORS does not allow them, and browser startup deletes the legacy `daoyou_llm_config` storage item. Do not restore shared BYOK schemas, request-context model credentials or client-side model settings. Preserve server provider API keys/base URLs and the separate `VITE_API_BASE_URL` deployment setting; client input cannot choose upstream endpoints or credentials.
+- Model calls directly use native `AiService` from `llm/llm.module.ts`; constructor injection uses explicit `@Inject`, and ordinary application functions receive dependencies from their Nest boundary. Do not restore `aiClient`, legacy route/metrics types, old observation routes, global service locators or a generation compatibility facade. `LLM_PROVIDER`, `LLM_ADVANCED_PROVIDER` and `LLM_DEBUG` no longer have runtime readers.
+- Every call explicitly selects a named model and a stable `label`. Ordinary scenes use `alibaba.fast`; dungeon outline/text/review require configured `alibaba.advanced`. Aliases read per-provider `*_FAST_MODEL` / `*_ADVANCED_MODEL` variables; defaults live in contracts `llm/config`. No default alias, automatic supplier selection or advanced-to-fast fallback. Keep `LLM_PROVIDER_FACTORIES` and provider adapters for server endpoints and credentials.
+- Use native resilience policies: a shared bulkhead of 64 with no queue, retry up to 3 attempts only for retryable provider errors/timeouts, and model attempt deadlines. Composed model resilience replaces call-level retry/timeout settings; shorter business deadlines use abortSignal. Honor provider retry-after up to 30s. The small `llm/call-options.ts` helper only combines AbortSignals for the full operation deadline, including retries and stream consumption. Abort streams in finally. Long non-streaming requests use the provider-owned undici fetch without the default 300s headers deadline.
+- Default thinking is disabled through provider options; dungeon outline/review explicitly enable it with Alibaba budget 4096. Structured output uses native schema validation; keep stricter local result validation, existing deterministic fallbacks and business review/retries. The old generic output-correction retry is retired. Array generation uses an object `{ elements: [...] }` schema.
+- The native global `onUsage` hook stores completed model steps in `wanjiedaoyou_ai_usage_events` for `/admin/ai-usage`. New scenes need a stable `label`, not a business wrapper; blank labels become `unlabeled`. Failed, cancelled, interrupted or invalid-output calls may consume tokens without a usage event. Do not interpret these steps as business request counts or failure rates. New events and queries are server-only; preserve legacy `credential_source`/`byok` database constraints and rows without editing migration `0074`. Omit prompts, generated text and keys from events.
+- Load `app_settings.ai_model_pricing_v1` once at startup through `llm/model-pricing.ts`, match exact native provider/model IDs, and configure native `AiModelDefinition.pricing`. Missing rules use an operational estimate of CNY 1/2 per million input/output tokens; omitted cached-input pricing uses the input rate. Admin edits at `/admin/ai-usage` require restarting all API instances. Store native `cost`, currency and the matching startup snapshot, distinguishing configured/default estimates; do not mutate live pricing or mix a new snapshot with an old cost. Do not duplicate the cost formula, restore retired hardcoded quotes or recalculate historical rows. Preserve historical unpriced costs as `null` and aggregate each currency separately. See the development guide for configuration and collection limits.
+- Define prompt templates in `apps/api/src/prompts/*.md`, render through `lib/prompts`, and keep scene orchestration in the owning feature. When adding a prompt scene, check its `id` header, usage `label`, caller and output schema together.
+- Treat model output as untrusted. Bound state-changing numbers in the schema and guard them at the service or resource boundary. Route unattended generation through `isBackgroundLlmEnabled()` and follow the explicit-run requirement in [AGENTS.md](../../../AGENTS.md).
 
-- The browser patches `window.fetch` in `src/react-app/main.tsx` to add `x-llm-provider`, `x-llm-api-key` and `x-llm-model` headers for `/api/` requests.
-- Server LLM calls should use `src/server/utils/aiClient.ts` (`generateAiText`, `streamAiText`, `generateAiObject`, `generateAiArray`) so provider resolution, metrics, structured output, and retry behavior stay in one path.
-- Server-side `LLM_PROVIDER` is a route table: `provider[/model][:weight],...`. It covers one or many providers and one or many models. Multiple routes are sticky by user id hash on the full `provider + model`. BYOK request config still wins and does not enter the split. Read/parse in `src/shared/config/llmRouting.ts`; `aiClient.ts` only maps env and picks.
-- Server accepts request-level BYOK only when provider, API key, and model pass `src/shared/config/llm.ts`; partial or invalid configuration returns 400 without falling back to the server key.
-- Request provider IDs are allowlisted in `src/shared/config/llm.ts`; adapters/endpoints are owned by `src/server/lib/llm/providers.ts`. Do not accept arbitrary request Base URLs.
-- LLM metrics use in-memory fallback plus Redis key `admin:llm-metrics:events:v1`; do not add a parallel metrics store.
-- Prompt files under `src/server/prompts/*.md` have `id:` headers. New prompt scenes usually also need `LlmSceneId`, caller `sceneId`, and schema/constraint updates.
-- Treat LLM output as untrusted input. Numeric state changes need Zod bounds and service/resource-layer guards.
+## Combat and runtime boundaries
 
-## V6 Authority and Mutation Boundaries
+- Build combat units server-side from the authenticated actor through `combat/application/CombatV6BuildService.ts`. Preserve participant checks, visibility rules, legal commands, `expectedRevision` and Redis CAS. Use the owning mutation flow and check mode-specific exceptions such as dungeon recovery before reusing an occupancy lock.
+- Keep terminal settlement and replay archival in `runtime/messaging/combatV6Messaging.ts` and the projectors. Preserve retry and idempotency semantics across delivery.
+- Use `lib/redis`, `lib/nats` and `lib/admin/smtp.ts` for shared infrastructure. Runtime drains request and messaging work before closing database and Redis connections. Production requires `REDIS_URL`. Readiness requires an active Redis connection, including in non-production.
 
-- Start with `src/server/routes/api/combat-v6.router.ts` and mode-specific routers, `src/shared/contracts/combatV6*.ts`, and `src/server/lib/services/combat-v6`.
-- Resolve the actor from `activeCultivatorRef`; derive combat attributes, equipment, manuals and beasts server-side through `CombatV6BuildService.ts`. Client commands do not authorize client-supplied combat units, results or rewards.
-- Preserve session ownership/participant checks, `expectedRevision` validation, legal-command queries and Redis CAS. Spectator and replay views must retain their existing visibility checks.
-- State changes use the owning service's mutation/occupancy guards, transaction and resource response path (`CommandExecutors.ts`, `ResourceMutationResponse.ts`, `InventoryService.ts`). Check mode-specific exceptions such as dungeon recovery before reusing a blanket combat lock.
-- Terminal settlement and replay archival run through `src/server/lib/mq/combatV6Messaging.ts` and V6 projectors. Retain retry/idempotency semantics; do not introduce direct route settlement alongside consumers.
-- `/api/battle-records/*` is a 410 retirement endpoint; do not restore V5 battle handlers for new V6 history features.
+## Verify the changed boundary
 
-## External Service Facts
-
-- Redis access must go through `src/server/lib/redis`; do not instantiate `new Redis()` in feature code.
-- Redis is not optional for many runtime paths even though health-check reports `disabled` when `REDIS_URL` is absent.
-- NATS access uses `src/server/lib/nats`; shared messaging lifecycle is registered from `src/index.ts`. Health checks include Redis, NATS and message infrastructure.
-- SMTP mail uses `src/server/lib/admin/smtp.ts`; required env includes `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM`.
-
-## Workflow
-
-1. Classify the endpoint: public, logged-in, active-cultivator, admin, or internal cron.
-2. Reuse the existing middleware. Do not hand-roll session parsing.
-3. Add or reuse Zod schemas for request bodies and query strings.
-4. Register new API routes in `src/server/routes/api/index.ts`; register internal jobs in `src/server/routes/internal`.
-5. If the route changes shared request/response shape, update `src/shared/contracts` or `src/shared/types`.
-6. If the route calls LLM or consumes LLM output, check prompt/schema bounds and service-layer guards.
-7. If adding a prompt scene, update prompt id, `LlmSceneId`, caller `sceneId`, and schema/constraint together.
-8. Verify server behavior with lint/build, code inspection, and focused manual/runtime checks; do not add route/service/provider tests.
-
-## Do Not
-
-- Do not rely on React loaders for authorization.
-- Do not bypass `src/server/lib/auth/hono.ts` for login, signup, reset, OTP, or ALTCHA-protected flows.
-- Do not add admin files under `/api/admin` without explicit admin authorization.
-- Use the validated `llmConfig` from Hono context and configured provider adapters; do not bypass the provider allowlist or introduce a client Base URL.
-- Do not make public list/ranking/community endpoints private without checking frontend/product usage.
-- Do not assume `src/shared/api` exists; shared contracts live under `src/shared/contracts`.
-- Do not bypass `aiClient.ts` for LLM calls.
-- Do not create feature-local Redis clients or SMTP transports.
-
-## Verify
-
-- Route/middleware changes: run lint/build and inspect middleware registration and responses manually.
-- Auth changes: run lint/build and manually check cookie/header behavior when relevant.
-- LLM provider changes: run lint/build and inspect allowlist/validation behavior without provider tests.
-- Cron changes: verify secret behavior for production and non-production assumptions with focused runtime checks.
+Run lint and build, then follow [the local verification procedure](../../../docs/testing.md) for affected behavior. Check auth cookies or WS admission when changing session handling, server provider selection and ignored retired model headers when changing LLM boundaries, and configured and unconfigured secret behavior when changing cron access. For request adapters and mutations, submit the complete client payload through the local route and check committed values and subsequent resource reads.

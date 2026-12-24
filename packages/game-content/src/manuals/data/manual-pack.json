@@ -1,0 +1,1305 @@
+{
+  "$schema": "./manual-pack.schema.json",
+  "version": 3,
+  "progressions": {
+    "standard": {
+      "maxLevel": 9,
+      "bottlenecks": [
+        3,
+        6
+      ],
+      "costsByRealm": {
+        "炼气": [
+          {
+            "experience": 40,
+            "insight": 4
+          },
+          {
+            "experience": 80,
+            "insight": 6
+          },
+          {
+            "experience": 120,
+            "insight": 8
+          },
+          {
+            "experience": 160,
+            "insight": 10
+          },
+          {
+            "experience": 200,
+            "insight": 12
+          },
+          {
+            "experience": 240,
+            "insight": 14
+          },
+          {
+            "experience": 280,
+            "insight": 16
+          },
+          {
+            "experience": 320,
+            "insight": 18
+          }
+        ],
+        "筑基": [
+          {
+            "experience": 200,
+            "insight": 6
+          },
+          {
+            "experience": 400,
+            "insight": 9
+          },
+          {
+            "experience": 600,
+            "insight": 12
+          },
+          {
+            "experience": 800,
+            "insight": 15
+          },
+          {
+            "experience": 1000,
+            "insight": 18
+          },
+          {
+            "experience": 1200,
+            "insight": 21
+          },
+          {
+            "experience": 1400,
+            "insight": 24
+          },
+          {
+            "experience": 1600,
+            "insight": 27
+          }
+        ],
+        "金丹": [
+          {
+            "experience": 1000,
+            "insight": 8
+          },
+          {
+            "experience": 2000,
+            "insight": 12
+          },
+          {
+            "experience": 3000,
+            "insight": 16
+          },
+          {
+            "experience": 4000,
+            "insight": 20
+          },
+          {
+            "experience": 5000,
+            "insight": 24
+          },
+          {
+            "experience": 6000,
+            "insight": 28
+          },
+          {
+            "experience": 7000,
+            "insight": 32
+          },
+          {
+            "experience": 8000,
+            "insight": 36
+          }
+        ],
+        "元婴": [
+          {
+            "experience": 4000,
+            "insight": 10
+          },
+          {
+            "experience": 8000,
+            "insight": 15
+          },
+          {
+            "experience": 12000,
+            "insight": 20
+          },
+          {
+            "experience": 16000,
+            "insight": 25
+          },
+          {
+            "experience": 20000,
+            "insight": 30
+          },
+          {
+            "experience": 24000,
+            "insight": 35
+          },
+          {
+            "experience": 28000,
+            "insight": 40
+          },
+          {
+            "experience": 32000,
+            "insight": 45
+          }
+        ],
+        "化神": [
+          {
+            "experience": 16000,
+            "insight": 12
+          },
+          {
+            "experience": 32000,
+            "insight": 18
+          },
+          {
+            "experience": 48000,
+            "insight": 24
+          },
+          {
+            "experience": 64000,
+            "insight": 30
+          },
+          {
+            "experience": 80000,
+            "insight": 36
+          },
+          {
+            "experience": 96000,
+            "insight": 42
+          },
+          {
+            "experience": 112000,
+            "insight": 48
+          },
+          {
+            "experience": 128000,
+            "insight": 54
+          }
+        ],
+        "炼虚": [
+          {
+            "experience": 64000,
+            "insight": 14
+          },
+          {
+            "experience": 128000,
+            "insight": 21
+          },
+          {
+            "experience": 192000,
+            "insight": 28
+          },
+          {
+            "experience": 256000,
+            "insight": 35
+          },
+          {
+            "experience": 320000,
+            "insight": 42
+          },
+          {
+            "experience": 384000,
+            "insight": 49
+          },
+          {
+            "experience": 448000,
+            "insight": 56
+          },
+          {
+            "experience": 512000,
+            "insight": 63
+          }
+        ],
+        "合体": [
+          {
+            "experience": 256000,
+            "insight": 16
+          },
+          {
+            "experience": 512000,
+            "insight": 24
+          },
+          {
+            "experience": 768000,
+            "insight": 32
+          },
+          {
+            "experience": 1024000,
+            "insight": 40
+          },
+          {
+            "experience": 1280000,
+            "insight": 48
+          },
+          {
+            "experience": 1536000,
+            "insight": 56
+          },
+          {
+            "experience": 1792000,
+            "insight": 64
+          },
+          {
+            "experience": 2048000,
+            "insight": 72
+          }
+        ],
+        "大乘": [
+          {
+            "experience": 1024000,
+            "insight": 18
+          },
+          {
+            "experience": 2048000,
+            "insight": 27
+          },
+          {
+            "experience": 3072000,
+            "insight": 36
+          },
+          {
+            "experience": 4096000,
+            "insight": 45
+          },
+          {
+            "experience": 5120000,
+            "insight": 54
+          },
+          {
+            "experience": 6144000,
+            "insight": 63
+          },
+          {
+            "experience": 7168000,
+            "insight": 72
+          },
+          {
+            "experience": 8192000,
+            "insight": 81
+          }
+        ]
+      }
+    }
+  },
+  "manuals": [
+    {
+      "id": "character_manual.changchun",
+      "name": "长春功",
+      "realm": "炼气",
+      "description": "生机绵长，温养自身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "restoreHp",
+        "condition": "selfHpBelow50",
+        "valueAt1": 0.0025,
+        "valueAt9": 0.0075
+      }
+    },
+    {
+      "id": "character_manual.gengjin",
+      "name": "庚金诀",
+      "realm": "炼气",
+      "description": "金气锐利，先破敌锋。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "targetHpAbove70",
+        "valueAt1": 0.01,
+        "valueAt9": 0.03,
+        "kinds": [
+          "physical"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.qingmu",
+      "name": "青木养元诀",
+      "realm": "炼气",
+      "description": "木气滋生，扶伤续命。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "heal",
+        "condition": "targetHpBelow50",
+        "valueAt1": 0.03,
+        "valueAt9": 0.09
+      }
+    },
+    {
+      "id": "character_manual.qingquan",
+      "name": "清泉诀",
+      "realm": "炼气",
+      "description": "涓流回补，法力不竭。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "restoreMp",
+        "condition": "selfMpBelow50",
+        "valueAt1": 0.0025,
+        "valueAt9": 0.0075
+      }
+    },
+    {
+      "id": "character_manual.chiyan",
+      "name": "赤炎诀",
+      "realm": "炼气",
+      "description": "精气充盈，火势方盛。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfHpAbove70",
+        "valueAt1": 0.01,
+        "valueAt9": 0.03,
+        "kinds": [
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.houtu_jue",
+      "name": "厚土诀",
+      "realm": "炼气",
+      "description": "厚土承压，守势稳固。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 2,
+          "valueAt1": 12
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "defending",
+        "valueAt1": 0.03,
+        "valueAt9": 0.09,
+        "kinds": [
+          "physical"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.guiyuan",
+      "name": "归元功",
+      "realm": "筑基",
+      "description": "真元归一，凝甲护身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "selfBarrier",
+        "valueAt1": 0.02,
+        "valueAt9": 0.06,
+        "kinds": [
+          "physical",
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.huanling",
+      "name": "幻灵诀",
+      "realm": "筑基",
+      "description": "幻影扰目，难辨真身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "speed",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "evasion",
+        "condition": "always",
+        "valueAt1": 0.01,
+        "valueAt9": 0.03
+      }
+    },
+    {
+      "id": "character_manual.qingyuan",
+      "name": "青元剑诀",
+      "realm": "筑基",
+      "description": "真元养剑，气盛剑锐。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfHpAbove70",
+        "valueAt1": 0.02,
+        "valueAt9": 0.04,
+        "kinds": [
+          "physical"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.dayan",
+      "name": "大衍诀",
+      "realm": "筑基",
+      "description": "壮大神识，分神守心。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "sealResist",
+        "condition": "always",
+        "valueAt1": 0.01,
+        "valueAt9": 0.03
+      }
+    },
+    {
+      "id": "character_manual.sanzhuan",
+      "name": "三转重元功",
+      "realm": "筑基",
+      "description": "真元重炼，压缩精纯。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfMpAbove70",
+        "valueAt1": 0.02,
+        "valueAt9": 0.04,
+        "kinds": [
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.shayao",
+      "name": "煞妖诀",
+      "realm": "筑基",
+      "description": "血煞催身，险中争胜。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 2,
+          "valueAt1": 18
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfHpBelow35",
+        "valueAt1": 0.02,
+        "valueAt9": 0.04,
+        "kinds": [
+          "physical",
+          "spell",
+          "fixed"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.taibai",
+      "name": "太白剑诀",
+      "realm": "金丹",
+      "description": "剑气破障，锋芒穿护。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "targetBarrier",
+        "valueAt1": 0.03,
+        "valueAt9": 0.06,
+        "kinds": [
+          "physical"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.taiyang",
+      "name": "泰阳诀",
+      "realm": "金丹",
+      "description": "精纯火力，盛阳外放。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfHpAbove70",
+        "valueAt1": 0.03,
+        "valueAt9": 0.06,
+        "kinds": [
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.xuanyin",
+      "name": "玄阴大法",
+      "realm": "金丹",
+      "description": "阴魂蚀体，阴气乘隙。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "targetDot",
+        "valueAt1": 0.03,
+        "valueAt9": 0.06,
+        "kinds": [
+          "spell",
+          "fixed"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.yudan",
+      "name": "玉丹功",
+      "realm": "金丹",
+      "description": "玉润丹养，扶危固本。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "heal",
+        "condition": "targetHpBelow50",
+        "valueAt1": 0.04,
+        "valueAt9": 0.12
+      }
+    },
+    {
+      "id": "character_manual.tianluo",
+      "name": "天罗真功",
+      "realm": "金丹",
+      "description": "儒门正气，护佑危局。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "barrier",
+        "condition": "targetHpBelow50",
+        "valueAt1": 0.05,
+        "valueAt9": 0.15
+      }
+    },
+    {
+      "id": "character_manual.liuji",
+      "name": "六极真魔功",
+      "realm": "金丹",
+      "description": "真魔法体，受压显威。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 4,
+          "valueAt1": 24
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "selfHpBelow35",
+        "valueAt1": 0.03,
+        "valueAt9": 0.06,
+        "kinds": [
+          "physical",
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.tuotian",
+      "name": "托天魔功",
+      "realm": "元婴",
+      "description": "肉身强横，重压不折。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "selfHpBelow50",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07,
+        "kinds": [
+          "physical"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.mingwang",
+      "name": "明王诀",
+      "realm": "元婴",
+      "description": "法体坚固，受制不溃。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "selfControl",
+        "valueAt1": 0.04,
+        "valueAt9": 0.1,
+        "kinds": [
+          "physical",
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.yuanci",
+      "name": "元磁神光",
+      "realm": "元婴",
+      "description": "元磁牵制，护持周身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "selfMpAbove50",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07,
+        "kinds": [
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.haoran",
+      "name": "浩然正气诀",
+      "realm": "元婴",
+      "description": "邪扰不侵，正气护神。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "mitigation",
+        "condition": "selfDebuff",
+        "valueAt1": 0.04,
+        "valueAt9": 0.1,
+        "kinds": [
+          "spell"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.qianlang",
+      "name": "千浪诀",
+      "realm": "元婴",
+      "description": "身随浪走，危中脱身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "speed",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "evasion",
+        "condition": "selfHpBelow50",
+        "valueAt1": 0.02,
+        "valueAt9": 0.06
+      }
+    },
+    {
+      "id": "character_manual.yousha",
+      "name": "幽杀诀",
+      "realm": "元婴",
+      "description": "杀意逼迫，追索残敌。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 4,
+          "valueAt1": 36
+        }
+      ],
+      "mechanism": {
+        "type": "damage",
+        "condition": "targetHpBelow35",
+        "valueAt1": 0.03,
+        "valueAt9": 0.06,
+        "kinds": [
+          "physical",
+          "spell",
+          "fixed"
+        ]
+      }
+    },
+    {
+      "id": "character_manual.lianshen",
+      "name": "炼神术",
+      "realm": "化神",
+      "description": "神念凝炼，解封守心。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "sealRecovery",
+        "condition": "always",
+        "valueAt1": 0.25,
+        "valueAt9": 0.45
+      }
+    },
+    {
+      "id": "character_manual.daojing",
+      "name": "道经",
+      "realm": "化神",
+      "description": "道始轮海，聚元击要。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "primaryDamage",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07
+      }
+    },
+    {
+      "id": "character_manual.xihuang",
+      "name": "西皇经",
+      "realm": "化神",
+      "description": "道宫养神，济人凝护。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "healingBarrier",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07
+      }
+    },
+    {
+      "id": "character_manual.hengyu",
+      "name": "恒宇经",
+      "realm": "化神",
+      "description": "四极贯通，锋芒不移。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "focusedPhysical",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.baimai_lianbao",
+      "name": "百脉炼宝决",
+      "realm": "化神",
+      "description": "百脉为炉，守身成宝。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "defendBarrier",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07
+      }
+    },
+    {
+      "id": "character_manual.wandu_hunyuan",
+      "name": "万毒混元身",
+      "realm": "化神",
+      "description": "万毒淬体，混元护身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "dotMitigation",
+        "condition": "always",
+        "valueAt1": 0.1,
+        "valueAt9": 0.3
+      }
+    },
+    {
+      "id": "character_manual.xukong",
+      "name": "虚空经",
+      "realm": "炼虚",
+      "description": "身寄虚空，避众锋芒。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "speed",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "secondaryMitigation",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.taiyin_zhenjing",
+      "name": "太阴真经",
+      "realm": "炼虚",
+      "description": "太阴蚀骨，余威绵长。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "dotDamage",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.taiyang_zhenjing",
+      "name": "太阳真经",
+      "realm": "炼虚",
+      "description": "太阳炼真，炽光消障。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "barrierDamage",
+        "condition": "always",
+        "valueAt1": 0.2,
+        "valueAt9": 0.4
+      }
+    },
+    {
+      "id": "character_manual.jingzhe",
+      "name": "惊蛰十二变",
+      "realm": "炼虚",
+      "description": "真血应变，受击知势。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "adaptiveMitigation",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.16
+      }
+    },
+    {
+      "id": "character_manual.wuzang_duanyuan",
+      "name": "五藏锻元功",
+      "realm": "炼虚",
+      "description": "五藏储元，初战凝护。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "openingBarrier",
+        "condition": "always",
+        "valueAt1": 0.12,
+        "valueAt9": 0.24
+      }
+    },
+    {
+      "id": "character_manual.shalu",
+      "name": "杀戮仙诀",
+      "realm": "炼虚",
+      "description": "杀气凝丝，攻伐护身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "damageBarrier",
+        "condition": "always",
+        "valueAt1": 0.04,
+        "valueAt9": 0.12
+      }
+    },
+    {
+      "id": "character_manual.fansheng",
+      "name": "梵圣真魔功",
+      "realm": "合体",
+      "description": "法体归一，战中炼身。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "damageRecovery",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07
+      }
+    },
+    {
+      "id": "character_manual.gushen",
+      "name": "古神诀",
+      "realm": "合体",
+      "description": "古神炼体，重击不折。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "heavyMitigation",
+        "condition": "always",
+        "valueAt1": 0.15,
+        "valueAt9": 0.35
+      }
+    },
+    {
+      "id": "character_manual.taihuang",
+      "name": "太皇经",
+      "realm": "合体",
+      "description": "皇道龙气，攻伐绝伦。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "strength",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "physicalFury",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.09
+      }
+    },
+    {
+      "id": "character_manual.jiuzhuan_tiangong",
+      "name": "九转天功",
+      "realm": "合体",
+      "description": "天功流转，乘隙破法。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "debuffDefenseIgnore",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.jingang_xian",
+      "name": "金刚仙天功",
+      "realm": "合体",
+      "description": "金刚守御，回锋折锐。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "defendWeaken",
+        "condition": "always",
+        "valueAt1": 0.15,
+        "valueAt9": 0.35
+      }
+    },
+    {
+      "id": "character_manual.jiutian_shidi",
+      "name": "九天十地经",
+      "realm": "合体",
+      "description": "经文护道，济伤祛扰。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "followupMitigation",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.yuanshi_zhenjie",
+      "name": "原始真解",
+      "realm": "大乘",
+      "description": "观符识理，洞悉重招。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "willpower",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "repeatedMitigation",
+        "condition": "always",
+        "valueAt1": 0.1,
+        "valueAt9": 0.25
+      }
+    },
+    {
+      "id": "character_manual.bumie_jing",
+      "name": "不灭经",
+      "realm": "大乘",
+      "description": "肉身不灭，息隙复元。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "unhurtRecovery",
+        "condition": "always",
+        "valueAt1": 0.03,
+        "valueAt9": 0.07
+      }
+    },
+    {
+      "id": "character_manual.liudao_lunhui",
+      "name": "六道轮回天功",
+      "realm": "大乘",
+      "description": "六道演化，余威遍敌。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "secondaryDamage",
+        "condition": "always",
+        "valueAt1": 0.06,
+        "valueAt9": 0.18
+      }
+    },
+    {
+      "id": "character_manual.tuntian",
+      "name": "吞天魔功",
+      "realm": "大乘",
+      "description": "吞天化势，夺敌浮华。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "spirit",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "attackDispel",
+        "condition": "always",
+        "valueAt1": 0.35,
+        "valueAt9": 0.65
+      }
+    },
+    {
+      "id": "character_manual.bumie_tiangong",
+      "name": "不灭天功",
+      "realm": "大乘",
+      "description": "褪旧生新，涤去侵蚀。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "vitality",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "selfCleanse",
+        "condition": "always",
+        "valueAt1": 0.3,
+        "valueAt9": 0.6
+      }
+    },
+    {
+      "id": "character_manual.wushi",
+      "name": "无始经",
+      "realm": "大乘",
+      "description": "未启先守，静候后发。",
+      "progressionId": "standard",
+      "effects": [
+        {
+          "attribute": "endurance",
+          "valuePerLevel": 5,
+          "valueAt1": 40
+        }
+      ],
+      "mechanism": {
+        "type": "preActionMitigation",
+        "condition": "always",
+        "valueAt1": 0.04,
+        "valueAt9": 0.12
+      }
+    }
+  ]
+}

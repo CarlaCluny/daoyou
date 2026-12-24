@@ -42,7 +42,7 @@
 | `POST /api/admin/system-mails/:id/publish` | 核对修订号后发布；拒绝已过投递结束时间的草稿 |
 | `POST /api/admin/system-mails/:id/stop` | 停止后续投递；保留已投递邮件 |
 
-旧 `/api/admin/broadcast/game-mail` 路由、收件人解析与批量循环已删除。旧 `ADMIN_BROADCAST_BATCH_SIZE` 配置不再使用。后台页面 URL 保持 `/admin/broadcast/game-mail`，导航名称为“系统邮件”。
+本仓库保留了 `/api/admin/broadcast/game-mail`，供“定向赠送”按角色立即发放奖励（含宗门贡献）；全服或按条件投递使用上表的系统邮件。`ADMIN_BROADCAST_BATCH_SIZE` 只影响保留的群发接口。后台页面 URL 保持 `/admin/broadcast/game-mail`，导航名称为“系统邮件”。
 
 页面以列表为首页；新建／编辑按“内容与奖励 → 条件与时间 → 核对发布”在弹窗内完成。奖励使用现有物品格和预览；允许保存草稿、复制为新邮件、查看详情和停用。发布成功意味着元信息生效，不代表所有角色已收到。
 
@@ -70,7 +70,7 @@ bun --env-file=env/local.env node_modules/drizzle-kit/bin.cjs migrate
 - 列表／详情实际投递数一致；四个本地样本最终均停用，已投递记录分别为 1、0、1、1，保留已领取物品和邮件历史。
 - 桌面与 360px 条件表单已检查：无横向溢出、正文独立滚动、底部操作栏可见；物品选择复用原有格子与预览。
 
-检查：`bun run lint`、`bun run build`、`bun run test src/shared/contracts/systemMail.test.ts src/shared/contracts/domainEvents.test.ts src/shared/contracts/adminRewards.test.ts`（27 项）、`git diff --check`。
+检查：`bun run lint`、`bun run build`、`bun run test packages/shared/src/contracts/systemMail.test.ts packages/shared/src/contracts/domainEvents.test.ts packages/shared/src/contracts/adminRewards.test.ts`（27 项）、`git diff --check`。
 
 未执行全仓战斗测试、MQ 故障注入／死信重放或停用竞争压力测试；结束时间延迟消费的边界由共享规则测试与事务／SQL 审查覆盖。没有新增前端、服务端或数据库单元测试。
 

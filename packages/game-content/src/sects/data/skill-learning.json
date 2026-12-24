@@ -1,0 +1,1370 @@
+{
+  "$schema": "./skill-learning.schema.json",
+  "formatVersion": 1,
+  "contentRevision": 26,
+  "skills": {
+    "lingxiao.skill.triple": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "lingxiao.skill.waiting": {
+      "sourceMethodId": "lingxiao.method.waiting",
+      "unlockMethodLevel": 1
+    },
+    "lingxiao.skill.formation": {
+      "sourceMethodId": "lingxiao.method.formation",
+      "unlockMethodLevel": 10
+    },
+    "lingxiao.skill.shadow_strike": {
+      "sourceMethodId": "lingxiao.method.shadow",
+      "unlockMethodLevel": 15
+    },
+    "lingxiao.skill.sword_aura": {
+      "sourceMethodId": "lingxiao.method.sword_aura",
+      "unlockMethodLevel": 1
+    },
+    "lingxiao.skill.long_drive": {
+      "sourceMethodId": "lingxiao.method.clarity",
+      "unlockMethodLevel": 45
+    },
+    "lingxiao.skill.rage_finisher": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 60
+    },
+    "lingxiao.passive.zhanchen.long_shadow": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.sweep": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.breach": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.chase_cloud": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.pierce_spirit": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.suppress_revival": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.guide_blade": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.strike_bloom": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.low_sweep": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.keen_edge": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.dull_blade": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.north_wind": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.extend_aura": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.break_enemy": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.zhanchen.invincible": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.low_strike": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.shield_body": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.break_formation": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.blade_ring": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.sheathe": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.build_momentum": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.rage_refund": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.hold_guard": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.mad_blade": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.return_blade": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.overrun": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.keep_alive": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.turn_tide": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.final_refund": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "lingxiao.passive.guiyi.mountains": {
+      "sourceMethodId": "lingxiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "youdu.skill.edict": {
+      "sourceMethodId": "youdu.method.judge",
+      "unlockMethodLevel": 1
+    },
+    "youdu.skill.wither": {
+      "sourceMethodId": "youdu.method.wither",
+      "unlockMethodLevel": 1
+    },
+    "youdu.skill.siphon": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.skill.insight": {
+      "sourceMethodId": "youdu.method.insight",
+      "unlockMethodLevel": 10
+    },
+    "youdu.skill.stealth": {
+      "sourceMethodId": "youdu.method.shadow",
+      "unlockMethodLevel": 25
+    },
+    "youdu.skill.dispel": {
+      "sourceMethodId": "youdu.method.asura",
+      "unlockMethodLevel": 30
+    },
+    "youdu.skill.soul_seal": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 60
+    },
+    "youdu.skill.soul_chase": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.skill.sacrifice": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.judge_power": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.clarity": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.primary_def": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.eye_strike": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.emptiness": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.bound": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.eye_guard": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.dispel_damage": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.transmit": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.deep_veil": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.judgment_refund": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.veil_heal": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.void": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.marked_strike": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.soul_judge.return_hp": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_power": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_wound": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.yellow_spring": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_strike": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.chain_poison": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.triage": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.breach": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_mana": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.long_siphon": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.rage_heal": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.venom_strike": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.veil_strike": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_tick": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.sacrifice_barrier": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "youdu.passive.poison_master.poison_finisher": {
+      "sourceMethodId": "youdu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "wuxiang.skill.mind": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "wuxiang.skill.pierce": {
+      "sourceMethodId": "wuxiang.method.crossing",
+      "unlockMethodLevel": 1
+    },
+    "wuxiang.skill.strike": {
+      "sourceMethodId": "wuxiang.method.purity",
+      "unlockMethodLevel": 1
+    },
+    "wuxiang.skill.stars": {
+      "sourceMethodId": "wuxiang.method.compassion",
+      "unlockMethodLevel": 15
+    },
+    "wuxiang.skill.burn": {
+      "sourceMethodId": "wuxiang.method.wrath",
+      "unlockMethodLevel": 25
+    },
+    "wuxiang.skill.ward": {
+      "sourceMethodId": "wuxiang.method.guardian",
+      "unlockMethodLevel": 35
+    },
+    "wuxiang.skill.open_vessel": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 45
+    },
+    "wuxiang.skill.overload": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 50
+    },
+    "wuxiang.passive.compassion.entry": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.mix": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.poise": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.shield": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.rage": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.piercing": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.guard": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.brand": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.refund": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.rescue": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.wide": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.ultimate": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.fixed": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.extend": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.dual": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.compassion.terminal": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.entry": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.chill": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.poise": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.mix": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.thick": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.fast": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.focus": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.refund": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.guard": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.fracture": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.force": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.ultimate": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.hard": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.extend": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.extra": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wuxiang.passive.wrath.terminal": {
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "jiujie.skill.thunder_prison": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 1},
+    "jiujie.skill.fivefold_judgment": {"sourceMethodId": "jiujie.method.seal", "unlockMethodLevel": 1},
+    "jiujie.skill.sky_rumble": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1},
+    "jiujie.skill.clarity_rite": {"sourceMethodId": "jiujie.method.guardian", "unlockMethodLevel": 1},
+    "jiujie.skill.draw_lightning": {"sourceMethodId": "jiujie.method.pride", "unlockMethodLevel": 1},
+    "jiujie.skill.twin_thunder": {"sourceMethodId": "jiujie.method.cloud", "unlockMethodLevel": 1},
+    "jiujie.skill.heavenly_tribulation": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 50, "levelSource": "lowestMethod"},
+    "jiujie.skill.thunder_edict": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1},
+    "jiujie.passive.thunder_rework.first_thunder": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.guard": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.alone": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.subdue": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.gather": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.focus": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.pursue": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.stack_repeats": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.stack_attack": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.ride": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.red": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.purify": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.double": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.intensify": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.inhibit": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.brace": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.clouds": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.clouds_repeat": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.vigor": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.control": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.speed": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.resonance": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.eye": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.dampen": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict_follow": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict_repeat": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "tianyan.skill.wood": {
+      "sourceMethodId": "tianyan.method.wood",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.skill.fire": {
+      "sourceMethodId": "tianyan.method.fire",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.skill.earth": {
+      "sourceMethodId": "tianyan.method.earth",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.skill.metal": {
+      "sourceMethodId": "tianyan.method.metal",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.skill.water": {
+      "sourceMethodId": "tianyan.method.water",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.skill.clarity": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 30
+    },
+    "tianyan.skill.five_qi": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 60
+    },
+    "tianyan.passive.mobile.wood_open": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.fire_open": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.water_open": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.flare": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.concentrate": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.divided": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.kill_mana": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.self_cleanse": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.clean_pair": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.field": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.shield_cleanse": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.first_tick": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.split": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.extend_shield": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.transfer_tick": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.wind": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.guard": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.regrow_extra": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.heaven": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.break_wall": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.formation": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.slow": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.strip_hard": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.fracture": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.melt_focus": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.seal_slow": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.heavy_weaken": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.rescue": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.strip_shield": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.extend_crack": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.retain": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.exposed": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.hold_defense": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.late_speed": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.refuse": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.focus": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.take_rage": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "tianyan.passive.mobile.control": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "bailu.skill.shihun": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.skill.jinsheng": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 60
+    },
+    "bailu.skill.zhuxie": {
+      "sourceMethodId": "bailu.method.song",
+      "unlockMethodLevel": 1
+    },
+    "bailu.skill.luanshen": {
+      "sourceMethodId": "bailu.method.edict",
+      "unlockMethodLevel": 30
+    },
+    "bailu.skill.shiyi": {
+      "sourceMethodId": "bailu.method.recovery",
+      "unlockMethodLevel": 45
+    },
+    "bailu.skill.hushen": {
+      "sourceMethodId": "bailu.method.bearing",
+      "unlockMethodLevel": 65
+    },
+    "bailu.skill.dingshen": {
+      "sourceMethodId": "bailu.method.step",
+      "unlockMethodLevel": 20
+    },
+    "bailu.skill.qingxin": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.mountain": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.dawn": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.stone": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.bird": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.moon": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.shade": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.cicada": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.recollect": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.solitary": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.revive": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.phantom": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.repel": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.stillness": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.focus": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.review": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.edict.steady": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.stone": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.concentrate": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.spark": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.mountain": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.trail": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.thunder": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.wing": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.repeat": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.shock": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.ghost": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.critical": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.stillness": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.repel": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.solitary": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "bailu.passive.song.terminal": {
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "wanqiao.skill.chorus": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "wanqiao.skill.pierce": {
+      "sourceMethodId": "wanqiao.method.tone",
+      "unlockMethodLevel": 1
+    },
+    "wanqiao.skill.harmony": {
+      "sourceMethodId": "wanqiao.method.breath",
+      "unlockMethodLevel": 20
+    },
+    "wanqiao.skill.blood_refill": {
+      "sourceMethodId": "wanqiao.method.undertone",
+      "unlockMethodLevel": 45
+    },
+    "wanqiao.skill.clear_chime": {
+      "sourceMethodId": "wanqiao.method.hollow",
+      "unlockMethodLevel": 30
+    },
+    "wanqiao.skill.pine_chord": {
+      "sourceMethodId": "wanqiao.method.rest",
+      "unlockMethodLevel": 30
+    },
+    "wanqiao.skill.resonate": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "wanqiao.skill.rage_finisher": {
+      "sourceMethodId": "wanqiao.method.tone",
+      "unlockMethodLevel": 50
+    },
+    "wanqiao.passive.gathering": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.skill.transform": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "xiaoyue.skill.lion_strike": {
+      "sourceMethodId": "xiaoyue.method.onslaught",
+      "unlockMethodLevel": 1
+    },
+    "xiaoyue.skill.eagle_strike": {
+      "sourceMethodId": "xiaoyue.method.wing",
+      "unlockMethodLevel": 10
+    },
+    "xiaoyue.skill.chain_strike": {
+      "sourceMethodId": "xiaoyue.method.fury",
+      "unlockMethodLevel": 20
+    },
+    "xiaoyue.skill.elephant_seal": {
+      "sourceMethodId": "xiaoyue.method.guard",
+      "unlockMethodLevel": 15
+    },
+    "xiaoyue.skill.mana_breath": {
+      "sourceMethodId": "xiaoyue.method.beast",
+      "unlockMethodLevel": 15
+    },
+    "xiaoyue.skill.demon_unbound": {
+      "sourceMethodId": "xiaoyue.method.guard",
+      "unlockMethodLevel": 30
+    },
+    "xiaoyue.skill.rage_eagle": {
+      "sourceMethodId": "xiaoyue.method.wing",
+      "unlockMethodLevel": 60
+    },
+    "xiaoyue.skill.beast_union": {
+      "sourceMethodId": "xiaoyue.method.beast",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.lionheart": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.sole_king": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.renew": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.soul": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.companion": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.dark_sky": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.long_sky": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.greed": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.hunt": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.blood": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.rage_return": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.raid": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.fury_wing": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.cloudguard": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.protect": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.focused_eagle": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.breath_mana": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.lion_power": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.nonhuman_crit": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.pet_damage": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.pet_heal": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.lion_kill": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.pet_drain": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.pet_strike": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.lion_follow": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.wild": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.reject": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.drain": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.preserve": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.double_seal": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.sole_resist": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.chain_heal": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.protect_bond": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "xiaoyue.passive.mobile.gather": {
+      "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.entry": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.solo": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.opening": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.answer": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.crossing": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.wind_boost": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.hundred": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.voices": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.eye": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.long_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.tide": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.deep_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.hold": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.encore": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.overflow": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.far_chime": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.entry": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.listen": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.hunter": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.keen": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.return_line": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.wave_guard": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.seal_resist": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.wave_shock": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.shake": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.long_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.follow_up": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.blood_saver": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.overflow": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.returning_tide": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.refill": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.star_voice": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.cloud_break": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "daleiyin.skill.rain_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.skill.bell_strike": {"sourceMethodId": "daleiyin.method.bell", "unlockMethodLevel": 1},
+    "daleiyin.skill.golden_guard": {"sourceMethodId": "daleiyin.method.guard", "unlockMethodLevel": 1},
+    "daleiyin.skill.relight": {"sourceMethodId": "daleiyin.method.revival", "unlockMethodLevel": 1},
+    "daleiyin.skill.cloud_step": {"sourceMethodId": "daleiyin.method.cloud", "unlockMethodLevel": 1},
+    "daleiyin.skill.wake": {"sourceMethodId": "daleiyin.method.insight", "unlockMethodLevel": 1},
+    "daleiyin.skill.last_lamp": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 60},
+    "daleiyin.skill.dharma_rain": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.skill.take_burdens": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.passive.triage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.shared_spring": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.group_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.revive_health": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pet_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.group_mana": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.followup_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.ultimate_dispel": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.gentle_cleanse": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_strength": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_cooldown": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.small_group": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.relight_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_mana": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pvp_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.more_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.long_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.guard_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.seal_ward": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.deeper_share": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pet_cleanse": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.bell_suppression": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_cooldown": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.self_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_rage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.long_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "guanghan.passive.cycle": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.skill.blade": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 1
+    },
+    "guanghan.skill.radiance": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 10
+    },
+    "guanghan.skill.freeze": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 20
+    },
+    "guanghan.skill.step": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 1
+    },
+    "guanghan.skill.osmanthus": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 30
+    },
+    "guanghan.skill.shatter": {
+      "sourceMethodId": "guanghan.method.jade",
+      "unlockMethodLevel": 35
+    },
+    "guanghan.skill.glory": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 60
+    },
+    "guanghan.passive.mark": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.taying": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.taying2": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.transfer": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuekui": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.expose": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.condense": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yingque": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yingque2": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.bright": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.tianshu": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xingyi": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xingyi2": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yueying2": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.waves": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.extend": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.sea": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.empty": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuekui2": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xuanhui": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.armor": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.cold": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yueming2": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.haoguang2": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.haoguang": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuemei": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.thick": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.shuanghua2": {
+      "sourceMethodId": "guanghan.method.jade",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuemei2": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.clear": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    }
+  }
+}

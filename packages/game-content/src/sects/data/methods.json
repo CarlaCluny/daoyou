@@ -1,0 +1,628 @@
+{
+  "$schema": "./methods.schema.json",
+  "formatVersion": 1,
+  "contentRevision": 18,
+  "sects": {
+    "lingxiao": [
+      {
+        "id": "lingxiao.method.canon",
+        "slot": 1,
+        "name": "《红尘问心》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "physicalAtk",
+          "mode": "add",
+          "value": 2.5
+        }
+      },
+      {
+        "id": "lingxiao.method.sword_aura",
+        "slot": 2,
+        "name": "《秋毫》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 1
+        }
+      },
+      {
+        "id": "lingxiao.method.waiting",
+        "slot": 3,
+        "name": "《且按剑》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "lingxiao.method.shadow",
+        "slot": 4,
+        "name": "《侠客行》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "lingxiao.method.formation",
+        "slot": 5,
+        "name": "《横剑当关》",
+        "isPrimary": false
+      },
+      {
+        "id": "lingxiao.method.clarity",
+        "slot": 6,
+        "name": "《人剑合一》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      }
+    ],
+    "youdu": [
+      {
+        "id": "youdu.method.canon",
+        "slot": 1,
+        "name": "《渡黄泉》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "youdu.method.judge",
+        "slot": 2,
+        "name": "《生死簿》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "youdu.method.wither",
+        "slot": 3,
+        "name": "《销骨》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "youdu.method.shadow",
+        "slot": 4,
+        "name": "《夜归人》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "youdu.method.asura",
+        "slot": 5,
+        "name": "《修罗道》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "youdu.method.insight",
+        "slot": 6,
+        "name": "《灯下见魂》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.15
+        }
+      }
+    ],
+    "wuxiang": [
+      {
+        "id": "wuxiang.method.canon",
+        "slot": 1,
+        "name": "无相本愿经",
+        "isPrimary": true,
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 1.5
+        }
+      },
+      {
+        "id": "wuxiang.method.compassion",
+        "slot": 2,
+        "name": "佛",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "wuxiang.method.guardian",
+        "slot": 3,
+        "name": "金身",
+        "isPrimary": false
+      },
+      {
+        "id": "wuxiang.method.wrath",
+        "slot": 4,
+        "name": "魔",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "wuxiang.method.purity",
+        "slot": 5,
+        "name": "幻心",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.15
+        }
+      },
+      {
+        "id": "wuxiang.method.crossing",
+        "slot": 6,
+        "name": "业火三灾",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      }
+    ],
+    "tianyan": [
+      {
+        "id": "tianyan.method.canon",
+        "slot": 1,
+        "name": "《五气朝元》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 1.2
+        }
+      },
+      {
+        "id": "tianyan.method.wood",
+        "slot": 2,
+        "name": "《草木知春》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2.1
+        }
+      },
+      {
+        "id": "tianyan.method.fire",
+        "slot": 3,
+        "name": "《星火燎原》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxMp",
+          "mode": "add",
+          "value": 1.75
+        }
+      },
+      {
+        "id": "tianyan.method.earth",
+        "slot": 4,
+        "name": "《移山》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.55
+        }
+      },
+      {
+        "id": "tianyan.method.metal",
+        "slot": 5,
+        "name": "《金石可开》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "magicDef",
+          "mode": "add",
+          "value": 0.55
+        }
+      },
+      {
+        "id": "tianyan.method.water",
+        "slot": 6,
+        "name": "《百川归海》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.35
+        }
+      }
+    ],
+    "jiujie": [
+      {
+        "id": "jiujie.method.canon",
+        "slot": 1,
+        "name": "《九劫天书》",
+        "isPrimary": true,
+        "description": "总领天宫雷律，引九霄之雷结成[[万钧雷狱]]。随修习永久提高法术攻击。",
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "jiujie.method.seal",
+        "slot": 2,
+        "name": "《乾坤敕令》",
+        "isPrimary": false,
+        "description": "以敕令凝合雷纹，向1名敌人降下[[五雷天罚]]。"
+      },
+      {
+        "id": "jiujie.method.thunder",
+        "slot": 3,
+        "name": "《混天雷法》",
+        "isPrimary": false,
+        "description": "听雷辨律，以雷音震击敌阵。随修习永久提高抵抗封印。",
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.3
+        }
+      },
+      {
+        "id": "jiujie.method.guardian",
+        "slot": 4,
+        "name": "《天罡护体经》",
+        "isPrimary": false,
+        "description": "内守天罡，行[[宁心诀]]澄净异常。随修习永久提高法术防御。",
+        "panel": {
+          "attr": "magicDef",
+          "mode": "add",
+          "value": 0.6
+        }
+      },
+      {
+        "id": "jiujie.method.pride",
+        "slot": 5,
+        "name": "《清明观照经》",
+        "isPrimary": false,
+        "description": "观照雷光行经之处，引劫雷入体。随修习永久提高速度。",
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "jiujie.method.cloud",
+        "slot": 6,
+        "name": "《云霄步》",
+        "isPrimary": false,
+        "description": "踏云调息，引[[青霆]]、[[紫霆]]接续落下。随修习永久提高最大气血。",
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      }
+    ],
+    "bailu": [
+      {
+        "id": "bailu.method.canon",
+        "slot": 1,
+        "name": "《白鹿正学》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "sealHit",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "bailu.method.song",
+        "slot": 2,
+        "name": "《正气长歌》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "bailu.method.edict",
+        "slot": 3,
+        "name": "《春秋笔法》",
+        "isPrimary": false,
+        "levelFact": "bailu_confusion_level",
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "bailu.method.recovery",
+        "slot": 4,
+        "name": "《养气存诚》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "bailu.method.bearing",
+        "slot": 5,
+        "name": "《慎独明心》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "bailu.method.step",
+        "slot": 6,
+        "name": "《君子行》",
+        "isPrimary": false,
+        "levelFact": "bailu_still_level",
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.5
+        }
+      }
+    ],
+    "wanqiao": [
+      {
+        "id": "wanqiao.method.canon",
+        "slot": 1,
+        "name": "《听万窍》",
+        "description": "初入山门，先学静听。石有隙，竹有窍，人的心念也须留出空处；待自己的声音静下来，才辨得清天地如何应答。",
+        "isPrimary": true,
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "wanqiao.method.tone",
+        "slot": 2,
+        "name": "《风入松》",
+        "description": "风过松间，疏密自有声律。门人从中学会调音运息，将清声炼得有骨有锋，一声出手，轻重皆由心定。",
+        "isPrimary": false,
+        "panel": {
+          "attr": "magicAtk",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "wanqiao.method.undertone",
+        "slot": 3,
+        "name": "《弦外音》",
+        "description": "弦止之后，仍有一线声音未散。修者把这点余音留在气机细隙中，使它随呼吸回转；待旁人察觉，回声已深。",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "wanqiao.method.rest",
+        "slot": 4,
+        "name": "《月满空山》",
+        "description": "月照空山，草木无言。修者借这一分静意收拢散乱气息，慢慢养稳气血与筋骨；身中有了安处，行止便多一分安定。",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "wanqiao.method.hollow",
+        "slot": 5,
+        "name": "《虚舟》",
+        "description": "空舟能容物，虚心能应变。修者在来势之间留出转圜，让气息游走于身周，护得住自己，也不失从容。",
+        "isPrimary": false,
+        "panel": {
+          "attr": "magicDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "wanqiao.method.breath",
+        "slot": 6,
+        "name": "《一息绵长》",
+        "description": "一呼一吸，细匀绵长。修者涵养胸中灵息，使余音未散时，仍有余力续奏，与身旁的众声相和。",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxMp",
+          "mode": "add",
+          "value": 2
+        }
+      }
+    ],
+    "xiaoyue": [
+      {
+        "id": "xiaoyue.method.canon",
+        "slot": 1,
+        "name": "《百兽化形》",
+        "description": "观山林百兽的形与息，悟得自身演化[[兽形]]的根基。",
+        "isPrimary": true,
+        "panel": {
+          "attr": "physicalAtk",
+          "mode": "add",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "xiaoyue.method.onslaught",
+        "slot": 2,
+        "name": "《生死搏》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.5
+        },
+        "description": "练近身扑击与腾空疾袭，于一瞬之间判定进退。"
+      },
+      {
+        "id": "xiaoyue.method.beast",
+        "slot": 3,
+        "name": "《驭灵诀》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.3
+        },
+        "description": "与灵兽同息相应，各守其性，在并肩行进中悟得协同之法。"
+      },
+      {
+        "id": "xiaoyue.method.fury",
+        "slot": 4,
+        "name": "《狂兽诀》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        },
+        "description": "以连绵攻势逼敌失守，出手越急，越要守住气息。"
+      },
+      {
+        "id": "xiaoyue.method.wing",
+        "slot": 5,
+        "name": "《观羽步》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "dodge",
+          "mode": "add",
+          "value": 0.3
+        },
+        "description": "观飞鸟振羽与转折，习其避让腾挪之法，练成崖间身法。"
+      },
+      {
+        "id": "xiaoyue.method.guard",
+        "slot": 6,
+        "name": "《伏形诀》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
+        },
+        "description": "观山兽伏身护体之势，守住气息，于承击后寻机反扑。"
+      }
+    ],
+    "daleiyin": [
+      {"id": "daleiyin.method.canon", "slot": 1, "name": "《侞莱大乘经》", "isPrimary": true, "panel": {"attr": "maxHp", "mode": "add", "value": 2.5}},
+      {"id": "daleiyin.method.bell", "slot": 2, "name": "《雷音八式》", "isPrimary": false, "panel": {"attr": "magicAtk", "mode": "add", "value": 0.5}},
+      {"id": "daleiyin.method.guard", "slot": 3, "name": "《诸天法相》", "isPrimary": false, "panel": {"attr": "physicalDef", "mode": "add", "value": 0.8}},
+      {"id": "daleiyin.method.revival", "slot": 4, "name": "《三世佛身》", "isPrimary": false, "panel": {"attr": "sealResist", "mode": "add", "value": 0.35}},
+      {"id": "daleiyin.method.cloud", "slot": 5, "name": "《百龙图》", "isPrimary": false, "panel": {"attr": "speed", "mode": "add", "value": 0.5}},
+      {"id": "daleiyin.method.insight", "slot": 6, "name": "《六道轮回》", "isPrimary": false, "panel": {"attr": "healPower", "mode": "add", "value": 0.6}}
+    ],
+    "guanghan": [
+      {
+        "id": "guanghan.method.cycle",
+        "slot": 1,
+        "name": "《时之月》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "physicalAtk",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "guanghan.method.radiance",
+        "slot": 2,
+        "name": "《月影摇光》",
+        "isPrimary": false
+      },
+      {
+        "id": "guanghan.method.frost",
+        "levelFact": "guanghan_frost_level",
+        "slot": 3,
+        "name": "《月凝》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealHit",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "guanghan.method.step",
+        "slot": 4,
+        "name": "《新月步》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.3
+        }
+      },
+      {
+        "id": "guanghan.method.osmanthus",
+        "slot": 5,
+        "name": "《桂花醉》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "guanghan.method.jade",
+        "slot": 6,
+        "name": "《碎玉击》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.65
+        }
+      }
+    ]
+  }
+}

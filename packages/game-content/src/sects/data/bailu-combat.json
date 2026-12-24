@@ -1,0 +1,756 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 11,
+  "baseSkillIds": [
+    "bailu.skill.shihun",
+    "bailu.skill.dingshen",
+    "bailu.skill.luanshen",
+    "bailu.skill.shiyi",
+    "bailu.skill.zhuxie",
+    "bailu.skill.hushen",
+    "bailu.skill.jinsheng"
+  ],
+  "skills": [
+    {
+      "id": "bailu.skill.shihun",
+      "name": "失魂！",
+      "school": "bailu",
+      "description": "[[封印]][[首目标]]的技能，基础持续4回合。命中时降低物防，降幅随[[心法等级]]提高。激活「[[风翼]]」后，主动施放并命中时追加[[法术伤害]]。消耗80点法力。",
+      "tags": ["spell", "seal"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": false,"excludeSpellRepeat": true},
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.soul",
+                  "duration": "4 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                  "hit": "seal",
+                  "checkImmunityBeforeRoll": true,
+                  "appliedSnapshot": {
+                    "attrMods": {
+                      "physicalDef": "-min(max(0, targetBeforeRefresh.physicalDef), floor(0.25 * max(0, targetBeforeRefresh.physicalDef) + skillLevel))"
+                    },
+                    "includePhysicalDefenseModifiers": true
+                  },
+                  "statusSkill": {"id": "bailu.skill.shihun", "name": "失魂！", "tags": ["spell", "seal"],"sealBase": 55},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (known.bailu.passive.edict.dawn * sourceIsFirstStandingPlayer * (2 + targetIsPlayer)) + (3 * (fact.bailu_solitary > 0))",
+                  "afterResolved": [
+                    {"use": "moonReflection"},
+                    {"use": "applyThunder"},
+                    {"use": "reviewSeal"},
+                    {
+                      "type": "withTargets",
+                      "effects": [
+                        {"type": "modifyFact", "key": "bailu_repel", "valueType": "integer", "lifetime": 1, "value": "round"},
+                        {
+                          "type": "modifyResource",
+                          "resourceId": "combat.resource.rage",
+                          "amount": "resource.combat.resource.rage + 5",
+                          "mode": "set"
+                        }
+                      ],
+                      "when": {
+                        "expression": "max(known.bailu.passive.edict.repel, known.bailu.passive.song.repel) * (1 - (fact.bailu_repel == round))",
+                        "statusResults": ["applied"]
+                      }
+                    },
+                    {
+                      "type": "strike",
+                      "kind": "spell",
+                      "power": "1.3333333333333333 * knownSkillLevel.bailu.skill.zhuxie + 35",
+                      "coeff": 0.3,
+                      "origin": "hook-derived",
+                      "targeting": {"side": "enemy", "requireSelectedPrimary": true},
+                      "when": {"expression": "known.bailu.passive.song.wing", "targetStanding": true,"statusResults": ["applied"]}
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.soul",
+                  "duration": "4 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                  "hit": "seal",
+                  "checkImmunityBeforeRoll": true,
+                  "appliedSnapshot": {
+                    "attrMods": {
+                      "physicalDef": "-min(max(0, targetBeforeRefresh.physicalDef), floor(0.25 * max(0, targetBeforeRefresh.physicalDef) + skillLevel))"
+                    },
+                    "includePhysicalDefenseModifiers": true
+                  },
+                  "statusSkill": {"id": "bailu.skill.shihun", "name": "失魂！", "tags": ["spell", "seal"],"sealBase": 55},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "sealBase": 55
+    },
+    {
+      "id": "bailu.skill.dingshen",
+      "name": "定身！",
+      "school": "bailu",
+      "description": "[[封印]][[首目标]]的普攻和技能，基础持续3回合。施放者下回合[[封印]]命中率降低，基础降幅为20%。消耗80点法力。",
+      "tags": ["spell", "seal"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": false,"excludeSpellRepeat": true},
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.still",
+                  "duration": "3 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                  "hit": "seal",
+                  "sealLevelFallback": "fact.bailu_still_level",
+                  "checkImmunityBeforeRoll": true,
+                  "statusSkill": {"id": "bailu.skill.dingshen", "name": "定身！", "tags": ["spell", "seal"],"sealBase": 70},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (known.bailu.passive.edict.dawn * sourceIsFirstStandingPlayer * (2 + targetIsPlayer))",
+                  "afterResolved": [
+                    {"type": "modifyFact", "key": "bailu_still_penalty", "valueType": "integer", "lifetime": 2, "value": "round + 1"},
+                    {"use": "moonReflection"},
+                    {"use": "applyThunder"},
+                    {"use": "reviewSeal"}
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.still",
+                  "duration": "3 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                  "hit": "seal",
+                  "sealLevelFallback": "fact.bailu_still_level",
+                  "checkImmunityBeforeRoll": true,
+                  "statusSkill": {"id": "bailu.skill.dingshen", "name": "定身！", "tags": ["spell", "seal"],"sealBase": 70},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "sealBase": 70
+    },
+    {
+      "id": "bailu.skill.luanshen",
+      "name": "乱神！",
+      "school": "bailu",
+      "description": "使[[首目标]]随机普攻，敌我双方均可成为目标，持续2回合。重复对已命中的目标施放时，[[封印]]命中率降低。消耗80点法力。",
+      "tags": ["spell", "seal"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": false,"excludeSpellRepeat": true},
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.confusion",
+                  "duration": 2,
+                  "hit": "seal",
+                  "sealLevelFallback": "fact.bailu_confusion_level",
+                  "checkImmunityBeforeRoll": true,
+                  "afterApplied": [
+                    {
+                      "type": "modifyFact",
+                      "key": "bailu_confusion", "valueType": "integer", "lifetime": "battle",
+                      "value": "min(3, targetFactFromSource.bailu_confusion + 1)",
+                      "scope": "targetFromSource"
+                    }
+                  ],
+                  "statusSkill": {"id": "bailu.skill.luanshen", "name": "乱神！", "tags": ["spell", "seal"],"sealBase": 35},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (known.bailu.passive.edict.dawn * sourceIsFirstStandingPlayer * (2 + targetIsPlayer)) + (-8 * min(3, targetFactFromSource.bailu_confusion))",
+                  "afterResolved": [{"use": "moonReflection"},{"use": "applyThunder"},{"use": "reviewSeal"}]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.confusion",
+                  "duration": 2,
+                  "hit": "seal",
+                  "sealLevelFallback": "fact.bailu_confusion_level",
+                  "checkImmunityBeforeRoll": true,
+                  "statusSkill": {"id": "bailu.skill.luanshen", "name": "乱神！", "tags": ["spell", "seal"],"sealBase": 35},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "sealBase": 35
+    },
+    {
+      "id": "bailu.skill.shiyi",
+      "name": "失念！",
+      "school": "bailu",
+      "description": "使[[首目标]]陷入[[失念]]，持续3回合。期间该目标施放主动技能或[[器诀]]时，[[首目标]]会随机选取。自身[[封印]]命中率提高10%，持续5回合。消耗80点法力。",
+      "tags": ["spell", "seal"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": false,"excludeSpellRepeat": true},
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.memory",
+                  "duration": 3,
+                  "hit": "seal",
+                  "checkImmunityBeforeRoll": true,
+                  "appliedSnapshot": {"modifiers": [{"sealResistanceAdd": -0.05}],"when": {"expression": "known.bailu.passive.edict.cicada"}},
+                  "statusSkill": {"id": "bailu.skill.shiyi", "name": "失念！", "tags": ["spell", "seal"],"sealBase": 50},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (min(10, floor(skillLevel / 12))) + (known.bailu.passive.edict.dawn * sourceIsFirstStandingPlayer * (2 + targetIsPlayer))",
+                  "afterResolved": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "bailu.status.focus",
+                      "duration": "5 + known.bailu.passive.edict.focus",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached"
+                    },
+                    {"use": "moonReflection"},
+                    {"use": "applyThunder"},
+                    {"use": "reviewSeal"}
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.memory",
+                  "duration": 3,
+                  "hit": "seal",
+                  "checkImmunityBeforeRoll": true,
+                  "appliedSnapshot": {"modifiers": [{"sealResistanceAdd": -0.05}],"when": {"expression": "known.bailu.passive.edict.cicada"}},
+                  "statusSkill": {"id": "bailu.skill.shiyi", "name": "失念！", "tags": ["spell", "seal"],"sealBase": 50},
+                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (min(10, floor(skillLevel / 12)))"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "sealBase": 50
+    },
+    {
+      "id": "bailu.skill.zhuxie",
+      "name": "诛邪！",
+      "school": "bailu",
+      "description": "对至多3名敌人造成[[法术伤害]]。心法达到60、70、90级时，目标上限增至4、5、6名。由修士施放时，有10%概率使[[首目标]]陷入[[失魂]]。每个目标消耗30点法力。",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "if(known.bailu.passive.song.concentrate > 0, 3, 3+(skillLevel>=60)+(skillLevel>=70)+(skillLevel>=90))",
+        "maxSelected": 1,
+        "fillPriority": "speed"
+      },
+      "effects": [
+        {
+          "type": "withTargets",
+          "snapshots": {"castMagic": "effective.magicAtk"},
+          "memberSnapshots": {"highHp": "2 * target.hp > target.maxHp", "lowHp": "2 * target.hp < target.maxHp", "maxHp": "target.maxHp"},
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {"invokedSkill": false,"excludeSpellRepeat": true},
+                  "effects": [
+                    {
+                      "type": "strike",
+                      "kind": "spell",
+                      "power": 0,
+                      "coeff": 1,
+                      "resultFactor": "if((targetGroupIndex == 0) * targetGroupValue.highHp * known.bailu.passive.song.terminal, 1.30, 1)",
+                      "strikeOverrides": [
+                        {
+                          "when": {"targetSkillIds": ["beast.ghost", "beast.advanced-ghost"],"expression": "known.bailu.passive.song.ghost"},
+                          "resultFactorMultiplier": 1.2
+                        }
+                      ],
+                      "primaryInGroup": true,
+                      "afterAttack": [
+                        {
+                          "type": "withTargets",
+                          "select": "groupPrimary",
+                          "when": {"sourceKind": "player", "expression": "attackPrimaryHit", "sourceStanding": true,"targetStanding": true},
+                          "effects": [
+                            {
+                              "type": "randomBranch",
+                              "branchId": "bailu.group_seal",
+                              "chance": "min(1, (0.10 + 0.05 * known.bailu.passive.song.spark + 0.10 * known.bailu.passive.song.shock * (5 * attackPrimaryHpDamage > targetGroupValue.maxHp)) * if(targetGroupValue.lowHp * known.bailu.passive.song.terminal, 1.30, 1))",
+                              "successEffects": [
+                                {
+                                  "type": "applyStatus",
+                                  "statusId": "bailu.status.soul",
+                                  "duration": "4 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                                  "hit": "seal",
+                                  "checkImmunityBeforeRoll": true,
+                                  "appliedSnapshot": {
+                                    "attrMods": {
+                                      "physicalDef": "-min(max(0, targetBeforeRefresh.physicalDef), floor(0.25 * max(0, targetBeforeRefresh.physicalDef) + skillLevel))"
+                                    },
+                                    "includePhysicalDefenseModifiers": true
+                                  },
+                                  "statusSkill": {"id": "bailu.skill.shihun", "name": "失魂！", "tags": ["spell", "seal"],"sealBase": 55},
+                                  "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))",
+                                  "forceSeal": 1,
+                                  "afterApplied": [
+                                    {
+                                      "type": "withTargets",
+                                      "select": {"side": "enemy", "mode": "all", "count": 1,"rankBy": "targetEffective.speed", "excludeSealed": true},
+                                      "additional": {
+                                        "side": "enemy",
+                                        "mode": "all",
+                                        "rankBy": "targetEffective.speed",
+                                        "count": "max(0, (if(known.bailu.passive.song.concentrate > 0, 3, 3+(skillLevel>=60)+(skillLevel>=70)+(skillLevel>=90))) - 1)"
+                                      },
+                                      "when": {"expression": "known.bailu.passive.song.repeat", "sourceStanding": true},
+                                      "snapshots": {"repeatMagicDelta": "targetGroupValue.castMagic - effective.magicAtk"},
+                                      "memberSnapshots": {"highHp": "2 * target.hp > target.maxHp", "lowHp": "2 * target.hp < target.maxHp", "maxHp": "target.maxHp"},
+                                      "effects": [
+                                        {
+                                          "type": "randomBranch",
+                                          "branchId": "bailu.repeat",
+                                          "chance": 0.3,
+                                          "successEffects": [
+                                            {"type": "emitMechanic", "mechanicId": "bailu.repeat", "name": "雷厉"},
+                                            {
+                                              "type": "strike",
+                                              "kind": "spell",
+                                              "power": 0,
+                                              "coeff": 1,
+                                              "resultFactor": 0.5,
+                                              "magicAttackAdd": "targetGroupValue.repeatMagicDelta",
+                                              "origin": "hook-derived",
+                                              "strikeOverrides": [
+                                                {
+                                                  "when": {"targetSkillIds": ["beast.ghost", "beast.advanced-ghost"],"expression": "known.bailu.passive.song.ghost"},
+                                                  "resultFactorMultiplier": 1.2
+                                                }
+                                              ],
+                                              "primaryInGroup": true,
+                                              "afterAttack": [
+                                                {
+                                                  "type": "withTargets",
+                                                  "select": "groupPrimary",
+                                                  "when": {"sourceKind": "player", "expression": "attackPrimaryHit", "sourceStanding": true,"targetStanding": true},
+                                                  "effects": [
+                                                    {
+                                                      "type": "randomBranch",
+                                                      "branchId": "bailu.group_seal",
+                                                      "chance": "0.50 * min(1, 0.10 + 0.05 * known.bailu.passive.song.spark + 0.10 * known.bailu.passive.song.shock * (5 * attackPrimaryHpDamage > targetGroupValue.maxHp))",
+                                                      "successEffects": [
+                                                        {
+                                                          "type": "applyStatus",
+                                                          "statusId": "bailu.status.soul",
+                                                          "duration": "4 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                                                          "hit": "seal",
+                                                          "checkImmunityBeforeRoll": true,
+                                                          "appliedSnapshot": {
+                                                            "attrMods": {
+                                                              "physicalDef": "-min(max(0, targetBeforeRefresh.physicalDef), floor(0.25 * max(0, targetBeforeRefresh.physicalDef) + skillLevel))"
+                                                            },
+                                                            "includePhysicalDefenseModifiers": true
+                                                          },
+                                                          "statusSkill": {"id": "bailu.skill.shihun", "name": "失魂！", "tags": ["spell", "seal"],"sealBase": 55},
+                                                          "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))",
+                                                          "forceSeal": 1,
+                                                          "origin": "hook-derived"
+                                                        }
+                                                      ],
+                                                      "failureEffects": []
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ],
+                                          "failureEffects": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "failureEffects": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "withTargets",
+                      "effects": [
+                        {"type": "modifyFact", "key": "bailu_trail", "valueType": "integer", "lifetime": 1, "value": "round"},
+                        {
+                          "type": "applyStatus",
+                          "statusId": "bailu.status.trail",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached"
+                        }
+                      ],
+                      "when": {"expression": "known.bailu.passive.song.trail * (1 - (fact.bailu_trail == round))", "sourceStanding": true}
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "strike",
+                      "kind": "spell",
+                      "power": 0,
+                      "coeff": 1,
+                      "resultFactor": 1,
+                      "strikeOverrides": [
+                        {
+                          "when": {"targetSkillIds": ["beast.ghost", "beast.advanced-ghost"],"expression": "known.bailu.passive.song.ghost"},
+                          "resultFactorMultiplier": 1.2
+                        }
+                      ],
+                      "primaryInGroup": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": "30*targets",
+      "failWithoutFallback": true,
+      "schoolTerm": {"linear": 1.3333333333333333,"intercept": 35},
+      "splash": {"perTarget": 0.1,"floor": 0.1}
+    },
+    {
+      "id": "bailu.skill.hushen",
+      "name": "护身！",
+      "school": "bailu",
+      "description": "获得5回合[[虚幻护身]]。每回合躲避首次直接物理攻击、法术攻击或[[封印]]。消耗60点法力。",
+      "tags": ["spell"],
+      "targeting": {"side": "self"},
+      "effects": [{"type": "applyStatus", "statusId": "bailu.status.guard", "duration": 5}],
+      "costMp": 60,
+      "failWithoutFallback": true
+    },
+    {
+      "id": "bailu.skill.jinsheng",
+      "name": "噤声！",
+      "school": "bailu",
+      "description": "为至多5名敌人分别施加1种随机符咒，[[首目标]]必中。施放后[[休息]]1回合。基础消耗130点[[战意]]。",
+      "tags": ["spell", "seal"],
+      "targeting": {"side": "enemy", "mode": "fill", "count": 5,"maxSelected": 1,"fillPriority": "speed"},
+      "effects": [
+        {
+          "type": "sampleEffects",
+          "perTarget": true,
+          "choices": [
+            [
+              {
+                "type": "applyStatus",
+                "statusId": "bailu.status.soul",
+                "duration": "4 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                "hit": "seal",
+                "checkImmunityBeforeRoll": true,
+                "appliedSnapshot": {
+                  "attrMods": {
+                    "physicalDef": "-min(max(0, targetBeforeRefresh.physicalDef), floor(0.25 * max(0, targetBeforeRefresh.physicalDef) + skillLevel))"
+                  },
+                  "includePhysicalDefenseModifiers": true
+                },
+                "statusSkill": {"id": "bailu.skill.shihun", "name": "失魂！", "tags": ["spell", "seal"],"sealBase": 55},
+                "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))",
+                "forceSeal": "actionTargetIndex == 0",
+                "chanceFactor": "if(sourceSkillLevel.bailu.skill.jinsheng < 90, 0.30, if(sourceSkillLevel.bailu.skill.jinsheng < 120, 0.35, 0.40))"
+              }
+            ],
+            [
+              {
+                "type": "applyStatus",
+                "statusId": "bailu.status.still",
+                "duration": "3 + if(source.level - target.level >= 20, 1, if(target.level - source.level >= 20, -1, 0))",
+                "hit": "seal",
+                "sealLevelFallback": "fact.bailu_still_level",
+                "checkImmunityBeforeRoll": true,
+                "statusSkill": {"id": "bailu.skill.dingshen", "name": "定身！", "tags": ["spell", "seal"],"sealBase": 70},
+                "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))",
+                "forceSeal": "actionTargetIndex == 0",
+                "chanceFactor": "if(sourceSkillLevel.bailu.skill.jinsheng < 90, 0.30, if(sourceSkillLevel.bailu.skill.jinsheng < 120, 0.35, 0.40))"
+              }
+            ],
+            [
+              {
+                "type": "applyStatus",
+                "statusId": "bailu.status.confusion",
+                "duration": 2,
+                "hit": "seal",
+                "sealLevelFallback": "fact.bailu_confusion_level",
+                "checkImmunityBeforeRoll": true,
+                "statusSkill": {"id": "bailu.skill.luanshen", "name": "乱神！", "tags": ["spell", "seal"],"sealBase": 35},
+                "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady))",
+                "forceSeal": "actionTargetIndex == 0",
+                "chanceFactor": "if(sourceSkillLevel.bailu.skill.jinsheng < 90, 0.30, if(sourceSkillLevel.bailu.skill.jinsheng < 120, 0.35, 0.40))"
+              }
+            ]
+          ]
+        },
+        {"type": "applyStatus", "statusId": "bailu.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
+      ],
+      "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 130}],
+      "equipmentRageDiscount": true,
+      "failWithoutFallback": true
+    },
+    {
+      "id": "bailu.skill.qingxin",
+      "name": "清心！",
+      "school": "bailu",
+      "description": "解除自身可[[驱散]]的异常，获得4回合[[抗封]]和5回合[[护盾]]。基础[[护盾]]值为[[境界等级]]的1500%。冷却8回合，基础消耗60点[[战意]]。",
+      "tags": ["spell"],
+      "targeting": {"side": "self"},
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": { "match": { "dispellable": true, "categories": ["control", "debuff", "dot"] } },
+          "change": { "operation": "remove", "matchReplacement": true, "attributeToCaster": false },
+          "guard": "group",
+          "fallbackSelf": true
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "bailu.status.clarity",
+          "duration": 4,
+          "applicationLevel": 0,
+          "delivery": "attached"
+        },
+        {
+          "type": "applyBarrier",
+          "id": "bailu.barrier.qingxin",
+          "kind": "bailu.barrier.qingxin",
+          "name": "清心护盾",
+          "power": "15 * level",
+          "duration": 5,
+          "includeBarrierPower": false
+        }
+      ],
+      "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 60}],
+      "equipmentRageDiscount": true,
+      "cooldownRounds": 8,
+      "selfCleanse": true,
+      "failWithoutFallback": true
+    }
+  ],
+  "statuses": [
+    {
+      "id": "bailu.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
+    {
+      "id": "bailu.status.soul",
+      "name": "失魂",
+      "description": "禁止使用技能并降低物理防御。",
+      "school": "bailu",
+      "kind": "bailu.seal",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "skills"
+    },
+    {
+      "id": "bailu.status.still",
+      "name": "定身",
+      "description": "禁止普攻和使用技能。",
+      "school": "bailu",
+      "kind": "bailu.seal",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "attackAndSkills"
+    },
+    {
+      "id": "bailu.status.confusion",
+      "name": "乱神",
+      "description": "强制随机普攻，敌我双方均可成为目标。药品无法解除。",
+      "school": "bailu",
+      "kind": "bailu.seal",
+      "category": "control",
+      "isSeal": true,
+      "commandPolicy": "random",
+      "dispelClass": "forcedAttack"
+    },
+    {
+      "id": "bailu.status.memory",
+      "name": "失念",
+      "description": "[[失念]]期间，施放主动技能或[[器诀]]时，[[首目标]]从该招可选的目标中随机选取。",
+      "school": "bailu",
+      "kind": "bailu.memory",
+      "category": "control",
+      "isSeal": true,
+      "randomSkillTargets": true
+    },
+    {
+      "id": "bailu.status.focus",
+      "name": "凝意",
+      "description": "[[封印]]命中率提高10%。",
+      "school": "bailu",
+      "kind": "bailu.focus",
+      "category": "buff",
+      "modifiers": [{"sealChanceAdd": 0.1}]
+    },
+    {
+      "id": "bailu.status.guard",
+      "name": "虚幻护身",
+      "description": "每回合躲避首次直接物理攻击、法术攻击或[[封印]]。",
+      "school": "bailu",
+      "kind": "bailu.guard",
+      "category": "buff",
+      "interceptHostileAction": true,
+      "interceptDamageAndSealsOnly": true
+    },
+    {
+      "id": "bailu.status.clarity",
+      "name": "清心抗封",
+      "description": "被封概率降低35%。",
+      "school": "bailu",
+      "kind": "bailu.clarity",
+      "category": "buff",
+      "modifiers": [{"sealResistanceAdd": 0.35}]
+    },
+    {
+      "id": "bailu.status.moon",
+      "defeatPolicy": "removeOnDowned",
+      "name": "幻月",
+      "description": "每层提高2%[[封印]]命中，最多5层。",
+      "school": "bailu",
+      "kind": "bailu.moon",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [{"sealChanceAdd": "0.02 * statusStacks.bailu.moon"}]
+    },
+    {
+      "id": "bailu.status.shade",
+      "defeatPolicy": "removeOnDowned",
+      "name": "轻影",
+      "description": "每层降低3%被封概率，最多5层。",
+      "school": "bailu",
+      "kind": "bailu.shade",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [{"sealResistanceAdd": "0.03 * statusStacks.bailu.shade"}]
+    },
+    {
+      "id": "bailu.status.trail",
+      "defeatPolicy": "removeOnDowned",
+      "name": "雷行",
+      "description": "每层提高[[境界等级]]20%的法术攻击，最多5层。",
+      "school": "bailu",
+      "kind": "bailu.trail",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "attrModsPerStack": {"magicAtk": "0.20 * source.level"}
+    },
+    {
+      "id": "bailu.status.thunder",
+      "name": "雷霆",
+      "description": "临时提高法术攻击。",
+      "school": "bailu",
+      "kind": "bailu.thunder",
+      "category": "buff"
+    }
+  ],
+  "effectBlocks": {
+    "moonReflection": {
+      "type": "withTargets",
+      "effects": [
+        {"type": "modifyFact", "key": "bailu_moon", "valueType": "integer", "lifetime": 1, "value": "round"},
+        {
+          "type": "applyStatus",
+          "statusId": "bailu.status.moon",
+          "duration": 1,
+          "applicationLevel": 0,
+          "self": true,
+          "delivery": "attached"
+        }
+      ],
+      "when": {
+        "expression": "known.bailu.passive.edict.moon * (1 - (fact.bailu_moon == round))",
+        "statusResults": ["applied"]
+      }
+    },
+    "applyThunder": {
+      "type": "applyStatus",
+      "statusId": "bailu.status.thunder",
+      "duration": 3,
+      "applicationLevel": 0,
+      "self": true,
+      "appliedSnapshot": {"attrMods": {"magicAtk": "if(statusApplied, 0.8, 0.4) * source.level"}},
+      "delivery": "attached",
+      "when": {"expression": "known.bailu.passive.song.thunder"}
+    },
+    "reviewSeal": {
+      "type": "randomBranch",
+      "branchId": "bailu.review",
+      "chance": 0.15,
+      "when": {"expression": "known.bailu.passive.edict.review", "targetStanding": true,"statusResults": ["miss"]},
+      "successEffects": [{"use": "memorySeal"}],
+      "failureEffects": []
+    },
+    "memorySeal": {
+      "type": "applyStatus",
+      "statusId": "bailu.status.memory",
+      "duration": 3,
+      "hit": "seal",
+      "checkImmunityBeforeRoll": true,
+      "appliedSnapshot": {"modifiers": [{"sealResistanceAdd": -0.05}],"when": {"expression": "known.bailu.passive.edict.cicada"}},
+      "statusSkill": {"id": "bailu.skill.shiyi", "name": "失念！", "tags": ["spell", "seal"],"sealBase": 50},
+      "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (min(10, floor(skillLevel / 12)))",
+      "forceSeal": 1
+    }
+  }
+}

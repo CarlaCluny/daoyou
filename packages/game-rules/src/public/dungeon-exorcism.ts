@@ -1,0 +1,35 @@
+/** Public dungeon exorcism capabilities. Keep implementation files private. */
+export {
+  exorcismBuildTags,
+  exorcismIsCountered,
+} from '../dungeon/exorcism/clash.js';
+export {
+  compileExorcismEncounter,
+  exorcismEncounterDef,
+} from '../dungeon/exorcism/encounter.js';
+export {
+  EXORCISM_VERSIONS,
+  ExorcismHost,
+  createExorcismHost,
+  createBaixiaoExaminerHost,
+} from '../dungeon/exorcism/host.js';
+export {
+  exorcismExpRealm,
+  exorcismRewardExpectation,
+  planExorcismGradeReward,
+  planExorcismNemesisBonus,
+  planExorcismSearchReward,
+  planExorcismSettlement,
+  planExorcismWinReward,
+} from '../dungeon/exorcism/rewards.js';
+export type { ExorcismRewardContext } from '../dungeon/exorcism/rewards.js';
+export {
+  applyExorcismBattle,
+  applyExorcismSupply,
+  createExorcismRun,
+  exorcismCurrentStage,
+  exorcismEnding,
+  exorcismGrade,
+  pickExorcismBoss,
+  retreatExorcism,
+} from '../dungeon/exorcism/state.js';

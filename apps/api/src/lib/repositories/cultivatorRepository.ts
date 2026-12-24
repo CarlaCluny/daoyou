@@ -1,0 +1,125 @@
+import { getExecutor, type DbExecutor } from '@server/lib/drizzle/db.js';
+import * as schema from '@server/lib/drizzle/schema.js';
+import { and, eq } from 'drizzle-orm';
+
+export async function findActiveCultivatorIdByUserId(
+  userId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<string | null> {
+  const record = await q
+    .select({ id: schema.cultivators.id })
+    .from(schema.cultivators)
+    .where(
+      and(
+        eq(schema.cultivators.userId, userId),
+        eq(schema.cultivators.status, 'active'),
+      ),
+    )
+    .limit(1);
+
+  return record[0]?.id ?? null;
+}
+
+export async function findActiveCultivatorTaskProgressById(
+  cultivatorId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<{
+  id: string;
+  realm: string;
+  realmStage: string;
+  cultivationProgress: unknown;
+  condition: unknown;
+} | null> {
+  const records = await q
+    .select({
+      id: schema.cultivators.id,
+      realm: schema.cultivators.realm,
+      realmStage: schema.cultivators.realm_stage,
+      cultivationProgress: schema.cultivators.cultivation_progress,
+      condition: schema.cultivators.condition,
+    })
+    .from(schema.cultivators)
+    .where(
+      and(
+        eq(schema.cultivators.id, cultivatorId),
+        eq(schema.cultivators.status, 'active'),
+      ),
+    )
+    .limit(1);
+
+  return records[0] ?? null;
+}
+
+export async function findCultivatorOwnerStatusById(
+  cultivatorId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<{ userId: string; status: string } | null> {
+  const records = await q
+    .select({
+      userId: schema.cultivators.userId,
+      status: schema.cultivators.status,
+    })
+    .from(schema.cultivators)
+    .where(eq(schema.cultivators.id, cultivatorId))
+    .limit(1);
+
+  return records[0] ?? null;
+}
+
+export async function findActiveCultivatorOwnerId(
+  cultivatorId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<string | null> {
+  const record = await findCultivatorOwnerStatusById(cultivatorId, q);
+  return record?.status === 'active' ? record.userId : null;
+}
+
+export async function existsCultivatorById(
+  cultivatorId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<boolean> {
+  const rows = await q
+    .select({ id: schema.cultivators.id })
+    .from(schema.cultivators)
+    .where(eq(schema.cultivators.id, cultivatorId))
+    .limit(1);
+
+  return rows.length > 0;
+}
+
+export async function hasCultivatorOwnership(
+  userId: string,
+  cultivatorId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<boolean> {
+  const rows = await q
+    .select({ id: schema.cultivators.id })
+    .from(schema.cultivators)
+    .where(
+      and(
+        eq(schema.cultivators.id, cultivatorId),
+        eq(schema.cultivators.userId, userId),
+      ),
+    )
+    .limit(1);
+
+  return rows.length > 0;
+}
+
+export async function hasDeadCultivatorByUserId(
+  userId: string,
+  q: DbExecutor = getExecutor(),
+): Promise<boolean> {
+  const rows = await q
+    .select({ id: schema.cultivators.id })
+    .from(schema.cultivators)
+    .where(
+      and(
+        eq(schema.cultivators.userId, userId),
+        eq(schema.cultivators.status, 'dead'),
+      ),
+    )
+    .limit(1);
+
+  return rows.length > 0;
+}

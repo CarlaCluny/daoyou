@@ -1,0 +1,14 @@
+{
+  "id": "beast-pouch",
+  "title": "灵兽袋",
+  "steps": [
+    {
+      "type": "look",
+      "anchor": "beast.roster",
+      "text": "咪咪在这里。点它的名字，就能看看它的情况。"
+    },
+    {
+      "type": "end"
+    }
+  ]
+}

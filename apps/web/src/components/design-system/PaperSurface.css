@@ -1,0 +1,25 @@
+/* Neutral, translucent paper fibers sit over the CSS paper color.
+   See /assets/textures/ATTRIBUTION.txt for the export details. */
+.paper-surface {
+  isolation: isolate;
+  background: var(--color-sheet);
+}
+
+:root:not([data-theme='dark']) .paper-surface {
+  background-size: 512px 512px;
+
+  &[data-paper-texture='fine'] {
+    background-color: var(--color-sheet-fine);
+    background-image: url('/assets/textures/xuan-sheng-fibers.webp');
+  }
+
+  &[data-paper-texture='semi-sized'] {
+    background-color: var(--color-sheet-semi-sized);
+    background-image: url('/assets/textures/xuan-ban-shu-fibers.webp');
+  }
+
+  &[data-paper-texture='classic'] {
+    background-color: var(--color-sheet-classic);
+    background-image: url('/assets/textures/xuan-shu-fibers.webp');
+  }
+}

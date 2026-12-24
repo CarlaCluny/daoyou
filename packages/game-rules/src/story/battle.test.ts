@@ -1,0 +1,179 @@
+import { getPerformanceScript } from '@daoyou/game-content/performance/catalog';
+import {
+  getStoryBattle,
+  MINE_SPARRING_BATTLE,
+  mineSparringFlag,
+} from '@daoyou/game-content/story/battles';
+import { getStoryChapter } from '@daoyou/game-content/story/catalog';
+import { emptyStoryFacts } from '@daoyou/game-domain/story';
+import { storyGateOpen, storySceneOpen } from '@daoyou/game-domain/story/gates';
+import { describe, expect, it } from 'vitest';
+
+import { openingStoryProgress } from './progress.js';
+import {
+  acknowledgeBattle,
+  acknowledgePerformance,
+  presentStory,
+} from './resolve.js';
+
+describe('剧情战', () => {
+  const creek = getStoryChapter('mountain-bend');
+  const facts = emptyStoryFacts();
+  const atFight = () => {
+    let progress = openingStoryProgress('mountain-bend');
+    progress = acknowledgePerformance(
+      creek,
+      progress,
+      facts,
+      'mountain-summit',
+      'done',
+    ).progress;
+    return acknowledgePerformance(
+      creek,
+      progress,
+      facts,
+      'mountain-basket',
+      'done',
+    ).progress;
+  };
+
+  it('演出之后停在剧情战上，打完才往下走，结果记成标记', () => {
+    const waiting = atFight();
+    expect(presentStory(creek, waiting, facts).battleId).toBe('v1-ambush');
+    const done = acknowledgeBattle(creek, waiting, facts, 'v1-ambush', 'lost');
+    expect(done.progress.beatId).toBe('white-paw');
+    expect(presentStory(creek, done.progress, facts).flags).toContain(
+      'battle.v1-ambush.lost',
+    );
+  });
+
+  it('不是眼下这一场就不认，重复记也不会多走', () => {
+    const waiting = atFight();
+    expect(() =>
+      acknowledgeBattle(creek, waiting, facts, 'no-such', 'won'),
+    ).toThrow('当前没有这场剧情战');
+    const once = acknowledgeBattle(creek, waiting, facts, 'v1-ambush', 'won');
+    const twice = acknowledgeBattle(
+      creek,
+      once.progress,
+      facts,
+      'v1-ambush',
+      'lost',
+    );
+    expect(twice.progress.beatId).toBe('white-paw');
+    expect(presentStory(creek, twice.progress, facts).flags).not.toContain(
+      'battle.v1-ambush.lost',
+    );
+  });
+});
+
+describe('石滩首战', () => {
+  const chapter = getStoryChapter('mine-shift');
+  const crossing = getStoryChapter('mine-crossing');
+  const facts = emptyStoryFacts();
+
+  it('第二章分流的赠礼在开打前仅结算一次', () => {
+    for (const outcome of ['won', 'rescued', 'lost'] as const) {
+      const clockOut = acknowledgePerformance(
+        chapter,
+        openingStoryProgress(chapter.id),
+        facts,
+        'mine-shift-clock-out',
+        'done',
+      );
+      const work = acknowledgePerformance(
+        chapter,
+        clockOut.progress,
+        facts,
+        'mine-shift-work',
+        'done',
+      );
+      expect(work.grants).toEqual(['starter-beast']);
+      const bridge = acknowledgePerformance(
+        chapter,
+        work.progress,
+        facts,
+        'mine-shift-bridge',
+        'done',
+      );
+      expect(bridge.grants).toEqual([]);
+      expect(presentStory(chapter, bridge.progress, facts).battleId).toBe(
+        'mine-ambush',
+      );
+      const fought = acknowledgeBattle(
+        chapter,
+        bridge.progress,
+        facts,
+        'mine-ambush',
+        outcome,
+      );
+      expect(fought.finished).toBe(true);
+      expect(fought.grants).toEqual(['mine-shift-complete']);
+      expect(
+        acknowledgeBattle(
+          chapter,
+          fought.progress,
+          facts,
+          'mine-ambush',
+          outcome,
+        ).grants,
+      ).toEqual([]);
+      const mark = 'battle.mine-ambush.' + outcome;
+      const flags = presentStory(chapter, fought.progress, facts).flags;
+      expect(flags).toEqual([mark]);
+
+      const next = presentStory(
+        crossing,
+        openingStoryProgress(crossing.id),
+        facts,
+        flags,
+      );
+      expect(next).toMatchObject({
+        scriptId: 'mine-crossing-shoal',
+        flags: [mark],
+      });
+      const cues = getPerformanceScript(next.scriptId!).cues;
+      expect(
+        cues.some(
+          (cue) =>
+            'when' in cue &&
+            cue.when &&
+            'flag' in cue.when &&
+            cue.when.flag === mark,
+        ),
+      ).toBe(true);
+    }
+  });
+});
+
+describe('木人试手', () => {
+  const chapter = getStoryChapter('mine-sparring');
+  const battle = getStoryBattle(MINE_SPARRING_BATTLE);
+  const facts = emptyStoryFacts();
+  const entering = () => acknowledgePerformance(
+    chapter, openingStoryProgress(chapter.id), facts, 'mine-sparring-yard', 'done',
+  ).progress;
+
+  it('只在落败后允许再试，清掉前一场效果并照实记新战果', () => {
+    const lost = acknowledgeBattle(chapter, entering(), facts, battle.id, 'lost', [mineSparringFlag('triple')]);
+    const replay = acknowledgePerformance(chapter, lost.progress, facts, 'mine-sparring-verdict', 'retry');
+    expect(replay.progress.beatId).toBe('fight');
+    expect(replay.progress.marks).toEqual([]);
+    const won = acknowledgeBattle(chapter, replay.progress, facts, battle.id, 'won');
+    expect(presentStory(chapter, won.progress, facts).flags).toEqual(['battle.mine-sparring.won']);
+    expect(() => acknowledgePerformance(chapter, won.progress, facts, 'mine-sparring-verdict', 'retry'))
+      .toThrow('只有这场试手落败后才能再试');
+  });
+});
+
+describe('入口总表', () => {
+  it('不设限时都开；设限时只开主线打开过的门，表里没有的场景一直开着', () => {
+    expect(storySceneOpen(null, 'dungeon')).toBe(true);
+    expect(storySceneOpen(['map'], 'dungeon')).toBe(false);
+    expect(storySceneOpen(['dungeon'], 'dungeon')).toBe(true);
+    expect(storySceneOpen(['map'], 'wild')).toBe(true);
+    expect(storySceneOpen([], 'cave')).toBe(true);
+    expect(storySceneOpen([], 'inventory')).toBe(true);
+    expect(storyGateOpen([], 'yield')).toBe(false);
+  });
+});

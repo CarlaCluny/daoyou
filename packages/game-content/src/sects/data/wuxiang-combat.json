@@ -1,0 +1,855 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 16,
+  "baseSkillIds": [
+    "wuxiang.skill.mind",
+    "wuxiang.skill.pierce",
+    "wuxiang.skill.strike",
+    "wuxiang.skill.stars",
+    "wuxiang.skill.burn",
+    "wuxiang.skill.ward",
+    "wuxiang.skill.open_vessel",
+    "wuxiang.skill.overload"
+  ],
+  "skills": [
+    {
+      "id": "wuxiang.skill.mind",
+      "name": "一念生相",
+      "school": "wuxiang",
+      "description": "[[寂念]]和[[烈念]]合计最多保留2枚。[[心念]]已满时，新[[心念]]会替换最早获得的1枚。被替换的[[寂念]][[追击]]1名本次未选中的敌人，[[烈念]][[追击]][[首目标]]，均造成[[法术伤害]]。倒地时有50%概率失去最早获得的1枚[[心念]]。",
+      "tags": [
+        "passive"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "spell"
+          },
+          "magicAttackAdd": "floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * (known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludeSkillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.strike",
+              "wuxiang.skill.stars",
+              "wuxiang.skill.burn",
+              "wuxiang.skill.overload"
+            ]
+          },
+          "defenseIgnoreAdd": "if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "targetOwnedStatus": {
+              "kind": "wuxiang.fire_mark"
+            }
+          },
+          "damageResultFactor": 1.1
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "expression": "resource.wuxiang.resource.fierce > 0"
+          },
+          "damageResultFactor": "1 + 0.05 * known.wuxiang.passive.compassion.mix"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.strike",
+              "wuxiang.skill.burn"
+            ],
+            "expression": "targetEffective.speed > effective.speed"
+          },
+          "damageResultFactor": "1 + 0.1 * known.wuxiang.passive.wrath.fast"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "expression": "known.wuxiang.passive.compassion.rage > 0"
+          },
+          "hitResourceFactor": 0.8
+        }
+      ],
+      "resourceQueues": [
+        {
+          "id": "wuxiang.queue.mind",
+          "resourceIds": [
+            "wuxiang.resource.still",
+            "wuxiang.resource.fierce"
+          ],
+          "capacity": "2 + if(statusRounds.wuxiang.open_vessel > 0, 1, 0)",
+          "onEject": [
+            {
+              "resourceId": "wuxiang.resource.still",
+              "target": "firstUnselected",
+              "effects": [
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "wuxiang.overflow",
+                  "name": "寂念溢出"
+                },
+                {
+                  "type": "strike", "kind": "spell",
+                  "origin": "hook-derived",
+                  "coeff": 0.8,
+                  "power": "0.70 * skillLevel",
+                  "defenseIgnore": "0.02 * statusStacks.wuxiang.brand"
+                }
+              ]
+            },
+            {
+              "resourceId": "wuxiang.resource.fierce",
+              "target": "primary",
+              "effects": [
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "wuxiang.overflow",
+                  "name": "烈念溢出"
+                },
+                {
+                  "type": "strike", "kind": "spell",
+                  "origin": "hook-derived",
+                  "coeff": 0.44,
+                  "power": "0.60 * skillLevel",
+                  "defenseIgnore": "0.02 * statusStacks.wuxiang.brand"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            },
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "append",
+              "resourceId": "wuxiang.resource.still",
+              "when": {
+                "expression": "known.wuxiang.passive.compassion.entry"
+              }
+            },
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "append",
+              "resourceId": "wuxiang.resource.fierce",
+              "when": {
+                "expression": "known.wuxiang.passive.wrath.entry"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "dropOldest",
+              "chance": {
+                "branchId": "wuxiang.downed_thought",
+                "rate": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "on": "onStatusResolved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "when": {
+            "resolvedStatusIds": [
+              "wuxiang.status.open_vessel"
+            ],
+            "statusResults": [
+              "applied"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            }
+          ]
+        },
+        {
+          "on": "onStatusRemoved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "when": {
+            "removedStatusKind": "wuxiang.open_vessel",
+            "excludedStatusRemoveReasons": [
+              "replaced"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.pierce",
+      "name": "斩业火",
+      "school": "wuxiang",
+      "description": "对至多2名敌人造成[[法术伤害]]，获得1枚[[寂念]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "maxSelected": 1,
+        "mode": "fill"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "spell",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand)",
+          "coeff": 0.8,
+          "power": "0.70 * skillLevel"
+        }
+      ],
+      "costMp": "45 * targets",
+      "resolutionEffects": [
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "overflow": "ejectOldest"
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "chance": {
+            "branchId": "wuxiang.extra_thought",
+            "rate": "0.40 * (statusRounds.wuxiang.open_vessel > 0) + 0.30 * known.wuxiang.passive.compassion.terminal"
+          }
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.brand",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.brand",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.brand"
+          }
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "chance": {
+            "branchId": "wuxiang.refund",
+            "rate": 0.5
+          },
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.refund * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce < resourceMax.wuxiang.resource.still)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.refund"
+          }
+        },
+        {
+          "type": "randomBranch",
+          "branchId": "wuxiang.extend",
+          "chance": 0.15,
+          "omitTarget": true,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          },
+          "successEffects": [
+            {
+              "type": "modifyStatusDuration",
+              "amount": 1,
+              "maxRemaining": 7,
+              "maxCount": 1,
+              "self": true,
+              "kinds": [
+                "wuxiang.open_vessel"
+              ]
+            }
+          ],
+          "failureEffects": []
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.strike",
+      "name": "迷心障",
+      "school": "wuxiang",
+      "description": "对1名敌人造成2段[[法术伤害]]。[[冰封判定]]时，命中的段数越多，[[冰封]]概率越高。施放后获得1枚[[烈念]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "spell",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
+          "coeff": 0.44,
+          "power": "0.60 * skillLevel",
+          "hits": 2
+        }
+      ],
+      "costMp": 80,
+      "resolutionEffects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ice",
+          "duration": 2,
+          "hit": "seal",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus) + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear)",
+          "skipIfImmune": true,
+          "when": {
+            "targetSlot": "primary",
+            "sourceStanding": true,
+            "targetStanding": true,
+            "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"],
+            "expression": "nativeSpellHits > 0"
+          },
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ice",
+              "kind": "wuxiang.barrier.ice",
+              "name": "冰层",
+              "duration": 2,
+              "fixedBase": true,
+              "absorbsHealing": true,
+              "linkToAppliedStatus": true,
+              "power": "floor(floor(0.65 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 3 * skillLevel) * if(known.wuxiang.passive.wrath.thick * (targetEffective.speed > effective.speed), 1.4, 1)) + (nativeSpellHits >= 4) * known.wuxiang.passive.wrath.hard * floor(1.5 * level)"
+            }
+          ]
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "overflow": "ejectOldest"
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "chance": {
+            "branchId": "wuxiang.extra_thought",
+            "rate": "0.40 * (statusRounds.wuxiang.open_vessel > 0) + 0.30 * known.wuxiang.passive.wrath.terminal + 0.05 * (statusRounds.wuxiang.open_vessel > 0) * known.wuxiang.passive.wrath.extra"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.stars",
+      "name": "一念成佛",
+      "school": "wuxiang",
+      "description": "消耗全部[[寂念]]，对至多3名敌人造成[[法术伤害]]。每枚[[寂念]]使目标上限增加1名并提高伤害。心法60、70、90级时分别忽视6%、12%、18%法防。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": "3 + resource.wuxiang.resource.still",
+        "maxSelected": 1,
+        "mode": "fill"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "spell",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.18, if(skillLevel >= 70, 0.12, if(skillLevel >= 60, 0.06, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
+          "coeff": "(940 + 120 * resource.wuxiang.resource.still) / 1000",
+          "power": "0.85 * skillLevel"
+        }
+      ],
+      "costMp": "50 * targets",
+      "resolutionEffects": [
+        {
+          "type": "randomBranch",
+          "branchId": "wuxiang.fire_mark",
+          "chance": 0.5,
+          "when": {
+            "targetSlot": "primary",
+            "targetStanding": true,
+            "expression": "(nativeImpactDamage > 0) * known.wuxiang.passive.compassion.terminal"
+          },
+          "successEffects": [
+            {
+              "type": "applyStatus",
+              "statusId": "wuxiang.status.fire_mark",
+              "duration": 4,
+              "delivery": "attached"
+            }
+          ],
+          "failureEffects": []
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "consumeColor",
+          "resourceId": "wuxiang.resource.still"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.brand",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.brand",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.brand"
+          }
+        },
+        {
+          "type": "randomBranch",
+          "branchId": "wuxiang.extend",
+          "chance": 0.15,
+          "omitTarget": true,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          },
+          "successEffects": [
+            {
+              "type": "modifyStatusDuration",
+              "amount": 1,
+              "maxRemaining": 7,
+              "maxCount": 1,
+              "self": true,
+              "kinds": [
+                "wuxiang.open_vessel"
+              ]
+            }
+          ],
+          "failureEffects": []
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.burn",
+      "name": "一劫为魔",
+      "school": "wuxiang",
+      "description": "消耗全部[[烈念]]，对1名敌人造成至少3段[[法术伤害]]。每消耗1枚[[烈念]]，增加1段攻击并提高每段伤害。攻击结束后进行[[冰封判定]]，命中的段数越多，[[冰封]]概率越高。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "strike", "kind": "spell",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
+          "coeff": "(310 + 80 * resource.wuxiang.resource.fierce) / 1000",
+          "power": "0.60 * skillLevel",
+          "hits": "3 + resource.wuxiang.resource.fierce",
+          "resultAddBeforeMitigation": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
+        }
+      ],
+      "costMp": "90 + 15 * resource.wuxiang.resource.fierce",
+      "resolutionEffects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ice_spender",
+          "duration": 2,
+          "hit": "seal",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus) + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear)",
+          "skipIfImmune": true,
+          "when": {
+            "targetSlot": "primary",
+            "sourceStanding": true,
+            "targetStanding": true,
+            "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"],
+            "expression": "nativeSpellHits > 0"
+          },
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ice",
+              "kind": "wuxiang.barrier.ice",
+              "name": "冰层",
+              "duration": 2,
+              "fixedBase": true,
+              "absorbsHealing": true,
+              "linkToAppliedStatus": true,
+              "power": "floor(floor(0.65 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 3 * skillLevel) * if(known.wuxiang.passive.wrath.thick * (targetEffective.speed > effective.speed), 1.4, 1)) + (nativeSpellHits >= 4) * known.wuxiang.passive.wrath.hard * floor(1.5 * level)"
+            }
+          ]
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "consumeColor",
+          "resourceId": "wuxiang.resource.fierce"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.focus",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeResource.wuxiang.resource.fierce > 0) * known.wuxiang.passive.wrath.focus",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.focus"
+          }
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "chance": {
+            "branchId": "wuxiang.refund",
+            "rate": 0.5
+          },
+          "when": {
+            "expression": "nativePrimaryDefeated * known.wuxiang.passive.wrath.refund * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce < resourceMax.wuxiang.resource.still)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.refund"
+          }
+        },
+        {
+          "type": "modifyStatusDuration",
+          "amount": 1,
+          "maxRemaining": 7,
+          "maxCount": 1,
+          "self": true,
+          "kinds": [
+            "wuxiang.open_vessel"
+          ],
+          "when": {
+            "expression": "nativePrimaryDefeated * known.wuxiang.passive.wrath.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.ward",
+      "name": "佛心度厄",
+      "school": "wuxiang",
+      "description": "为1名友方施加3回合[[护盾]]。按施放时持有的[[心念]]提供减伤，[[寂念]]提高物理减伤，[[烈念]]提高法术减伤。施放后保留[[心念]]。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "targeting": {
+        "side": "ally",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ward",
+          "duration": 3,
+          "delivery": "attached",
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ward",
+              "kind": "wuxiang.barrier.ward",
+              "name": "佛心度厄",
+              "duration": 3,
+              "power": "floor((floor(0.90 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 5 * skillLevel) + floor(0.80 * level) * known.wuxiang.passive.compassion.shield) * (1 + 0.10 * known.wuxiang.passive.compassion.rescue * (1 - targetIsSelf) * targetIsPlayer * (target.hp < 0.40 * target.maxHp)))",
+              "includeBarrierPower": false,
+              "linkedStatusId": "wuxiang.status.ward"
+            }
+          ]
+        }
+      ],
+      "costMp": 90
+    },
+    {
+      "id": "wuxiang.skill.open_vessel",
+      "name": "无相开藏",
+      "school": "wuxiang",
+      "description": "持续7回合，[[心念]]上限增至3枚，主动法术忽视12%法防。[[斩业火]]和[[迷心障]]有概率多获得1枚对应的[[心念]]。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.open_vessel",
+          "duration": 7
+        }
+      ],
+      "costMp": 100
+    },
+    {
+      "id": "wuxiang.skill.overload",
+      "name": "魔临无间",
+      "school": "wuxiang",
+      "description": "消耗130点[[战意]]，随机生成8枚临时[[心念]]，心法70、90级时增至9、10枚。[[寂念]]分击不同敌人，[[烈念]]集中攻击[[首目标]]，均造成[[法术伤害]]。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "sampleCount",
+          "trials": "if(skillLevel >= 90, 10, if(skillLevel >= 70, 9, 8))",
+          "chance": "if(known.wuxiang.passive.compassion.ultimate, 0.6, if(known.wuxiang.passive.wrath.ultimate, 0.4, 0.5))",
+          "snapshots": {
+            "ignoreDefense": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand)",
+            "power": "0.60 * skillLevel"
+          },
+          "effects": [
+            {
+              "type": "emitMechanic",
+              "mechanicId": "wuxiang.ultimate",
+              "name": "魔临无间 · 寂念 {still}／烈念 {fierce}",
+              "nameValues": { "still": "sampleCount", "fierce": "sampleTotal - sampleCount" },
+              "omitTarget": true
+            },
+            {
+              "type": "strike", "kind": "spell",
+              "coeff": 0.50,
+              "power": "sampleValue.power",
+              "defenseIgnore": "sampleValue.ignoreDefense",
+              "resultFactor": "1 + 0.10 * ownedTargetStatus.wuxiang.fire_mark",
+              "expandTargets": { "count": "sampleCount", "recordActionTargets": true }
+            },
+            {
+              "type": "strike", "kind": "spell",
+              "coeff": 0.34,
+              "power": "sampleValue.power",
+              "defenseIgnore": "sampleValue.ignoreDefense",
+              "hits": "sampleTotal - sampleCount",
+              "when": { "targetSlot": "primary", "expression": "sampleTotal > sampleCount" }
+            }
+          ]
+        }
+      ],
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "wuxiang.status.ward",
+      "name": "佛心度厄",
+      "kind": "wuxiang.ward",
+      "category": "buff",
+      "description": "[[护盾]]存在期间，降低施放时[[心念]]对应的物理或[[法术伤害]]。",
+      "expireSameRound": true,
+      "extendable": false,
+      "damageTakenSnapshot": {
+        "physical": "1 - min(3 * if(known.wuxiang.passive.compassion.guard, 0.06, 0.05), resource.wuxiang.resource.still * if(known.wuxiang.passive.compassion.guard, 0.06, 0.05) + 0.02 * known.wuxiang.passive.compassion.dual * (resource.wuxiang.resource.still > 0) * (resource.wuxiang.resource.fierce > 0))",
+        "spell": "1 - min(3 * if(known.wuxiang.passive.wrath.guard, 0.06, 0.05), resource.wuxiang.resource.fierce * if(known.wuxiang.passive.wrath.guard, 0.06, 0.05) + 0.02 * known.wuxiang.passive.compassion.dual * (resource.wuxiang.resource.still > 0) * (resource.wuxiang.resource.fierce > 0))"
+      },
+      "snapshotModifiers": true,
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "fixed",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "allDamageTakenBonus": "-0.05 * known.wuxiang.passive.compassion.fixed"
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.status.open_vessel",
+      "defeatPolicy": "removeOnDowned",
+      "name": "无相开藏",
+      "kind": "wuxiang.open_vessel",
+      "category": "buff",
+      "description": "[[心念]]上限为3枚，主动法术忽视12%法防，[[斩业火]]和[[迷心障]]有概率多获得1枚[[心念]]。",
+      "expireSameRound": true,
+      "extendable": false
+    },
+    {
+      "id": "wuxiang.status.ice",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗[[冰层]]，接受[[治疗]]也能化冰。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.ice_spender",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗[[冰层]]，接受[[治疗]]也能化冰。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.ice_followup",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗[[冰层]]，接受[[治疗]]也能化冰。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.fire_mark",
+      "defeatPolicy": "removeOnDowned",
+      "name": "火纹",
+      "kind": "wuxiang.fire_mark",
+      "category": "dot",
+      "description": "每回合末受到施法者[[常驻法攻]]10%的[[固定伤害]]。施法者对你施放[[斩业火]]或[[一念成佛]]时，伤害提高10%。[[魔临无间]]中由[[寂念]]造成的伤害也提高10%。",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "affectsBarriers": false,
+        "snapshot": "hp",
+        "hpPower": "floor(0.10 * source.magicAtk)",
+        "damageMechanic": { "mechanicId": "wuxiang.fire_tick", "name": "火纹灼伤" }
+      }
+    },
+    {
+      "id": "wuxiang.status.brand",
+      "defeatPolicy": "removeOnDowned",
+      "name": "戒印",
+      "kind": "wuxiang.brand",
+      "category": "buff",
+      "description": "每层使主动直接法术额外忽视2%法防。",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "wuxiang.status.focus",
+      "defeatPolicy": "removeOnDowned",
+      "name": "强能",
+      "kind": "wuxiang.focus",
+      "category": "buff",
+      "description": "每层提高[[冰封]]基础命中率2%。",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "dispellable": false
+    }
+  ],
+  "resources": [
+    {
+      "id": "wuxiang.resource.still",
+      "name": "寂念",
+      "current": 0,
+      "max": 2
+    },
+    {
+      "id": "wuxiang.resource.fierce",
+      "name": "烈念",
+      "current": 0,
+      "max": 2
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "arrival-fall",
+  "title": "出门之前",
+  "requires": [
+    "name"
+  ],
+  "cast": {
+    "player": {
+      "name": "{name}"
+    },
+    "neighbor": {
+      "name": "许伯"
+    }
+  },
+  "cues": [
+    {
+      "type": "scene",
+      "alt": "洞门外的石阶还湿着，一个背着药篓的老人停在门边。"
+    },
+    {
+      "type": "title",
+      "kicker": "洞府 · 清晨",
+      "text": "出门之前"
+    },
+    {
+      "type": "narration",
+      "text": "你正准备出门，门外响起两声轻敲。一个老人背着药篓，鞋边沾着湿泥，见你出来便笑了笑。"
+    },
+    {
+      "type": "line",
+      "speaker": "neighbor",
+      "text": "我住在下边那道山弯，叫我许伯就行。听说这儿有了新邻居，过来认个门。"
+    },
+    {
+      "type": "line",
+      "speaker": "player",
+      "text": "许伯，我正想去附近看看。不过，连该往哪条路走都还没弄明白。"
+    },
+    {
+      "type": "line",
+      "speaker": "neighbor",
+      "text": "先别急着下山。在洞里转一圈，歇脚、存东西的地方都认一认，回来就不用四处找了。"
+    },
+    {
+      "type": "line",
+      "speaker": "neighbor",
+      "text": "身上有伤就先养好，储物袋也理一理，别走到山下才发现少带了东西。我在洞口等你，待会儿给你指路。"
+    },
+    {
+      "type": "line",
+      "speaker": "player",
+      "text": "好，那我先把这些弄清楚。让你等一会儿。"
+    },
+    {
+      "type": "end",
+      "outcome": "entered"
+    }
+  ]
+}

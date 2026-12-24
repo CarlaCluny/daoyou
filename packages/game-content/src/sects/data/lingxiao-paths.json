@@ -1,0 +1,1081 @@
+{
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 11,
+  "passives": [
+    {
+      "id": "lingxiao.passive.zhanchen.long_shadow",
+      "name": "翩鸿",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.shadow_strike"
+            ]
+          },
+          "statusDurationAdd": {
+            "statusId": "lingxiao.status.shadow",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.sweep",
+      "name": "临兵",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "damageResultFactor": 1.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.breach",
+      "name": "破势",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.formation"
+            ]
+          },
+          "secondaryResultFactorAdd": 0.07
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.chase_cloud",
+      "name": "追云",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "singleTargetPhysicalSkill": true,
+            "expression": "effective.speed > targetEffective.speed"
+          },
+          "damageResultFactor": 1.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.pierce_spirit",
+      "name": "弑神",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "singleTargetPhysicalSkill": true,
+            "requireStatusIds": [
+              "lingxiao.status.sword_aura"
+            ]
+          },
+          "defenseIgnoreAdd": 0.06
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.suppress_revival",
+      "name": "凌尘",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "foeKind": "pet",
+            "targetEnemy": true
+          },
+          "divineRevivalChanceTakenAdd": -0.15
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.guide_blade",
+      "name": "引锋",
+      "modifiers": [
+        {
+          "physicalGuardChanceAdd": 0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.strike_bloom",
+      "name": "催花",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.long_drive"
+            ]
+          },
+          "damageResultFactor": 1.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.low_sweep",
+      "name": "行气",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.formation"
+            ],
+            "sourceInitialHpRatioBelow": 0.3,
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "damageResultFactor": 1.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.keen_edge",
+      "name": "惊锋",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "critChanceAdd": "0.02 * fact.lingxiao_keen_edge"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_keen_edge", "valueType": "integer", "lifetime": "battle",
+              "value": "min(3, fact.lingxiao_keen_edge + 1)"
+            }
+          ],
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "oncePerRound": true,
+            "sourceStanding": true
+          }
+        },
+        {
+          "on": "onDeath",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_keen_edge", "valueType": "integer", "lifetime": "battle",
+              "value": 0
+            }
+          ],
+          "targetIsSelf": true,
+          "aim": "self"
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.dull_blade",
+      "name": "无锋",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "damageTakenBonus": -0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.north_wind",
+      "name": "朔风",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "afterIdleRound": true
+          },
+          "damageResultFactor": 1.08
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.extend_aura",
+      "name": "肃杀",
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyStatusDuration",
+              "kinds": [
+                "lingxiao.sword_aura"
+              ],
+              "amount": 1,
+              "maxRemaining": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.break_enemy",
+      "name": "折敌",
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "foeKind": "player"
+          },
+          "aim": "hookTarget",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "lingxiao.status.wound_short",
+              "duration": 2,
+              "allowDowned": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.invincible",
+      "name": "无敌",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "physicalAttackFactors": [
+            0.85,
+            0.95,
+            1.05,
+            1.15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.low_strike",
+      "name": "行气",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "singleTargetPhysicalSkill": true,
+            "sourceInitialHpRatioBelow": 0.5
+          },
+          "damageResultFactor": 1.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.shield_body",
+      "name": "护身",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceBarrierId": "lingxiao.barrier.waiting"
+          },
+          "damageTakenBonus": -0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.break_formation",
+      "name": "破阵",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.formation"
+            ]
+          },
+          "secondaryResultFactorAdd": 0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.blade_ring",
+      "name": "锋鸣",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ],
+            "expression": "targetIsPlayer == 0"
+          },
+          "defenseIgnoreAdd": 0.06
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.sheathe",
+      "name": "敛锋",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.waiting"
+            ]
+          },
+          "barrierPowerAdd": "3 * level"
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.build_momentum",
+      "name": "蓄势",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "lowHpBarrierId": "lingxiao.barrier.waiting"
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.rage_refund",
+      "name": "冲冠",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "resourceGain": {
+            "resourceId": "combat.resource.rage",
+            "amount": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.hold_guard",
+      "name": "持守",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.waiting"
+            ]
+          },
+          "statusDurationAdd": {
+            "statusId": "lingxiao.status.waiting_break",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.mad_blade",
+      "name": "狂戈",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "physicalAttackAdd": "max(1, floor(level * 0.20)) * fact.lingxiao_mad_blade"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_mad_blade", "valueType": "integer", "lifetime": "battle",
+              "value": "min(5, fact.lingxiao_mad_blade + 1)"
+            }
+          ],
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "oncePerRound": true,
+            "sourceStanding": true,
+            "skillTags": [
+              "physical"
+            ],
+            "excludeSkillTags": [
+              "art"
+            ]
+          }
+        },
+        {
+          "on": "onDeath",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_mad_blade", "valueType": "integer", "lifetime": "battle",
+              "value": 0
+            }
+          ],
+          "targetIsSelf": true,
+          "aim": "self"
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.return_blade",
+      "name": "挡锋",
+      "modifiers": [
+        {
+          "physicalGuardCounterAdd": 0.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.overrun",
+      "name": "越阵",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "defenseIgnoreAdd": 0.06
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.keep_alive",
+      "name": "守命",
+      "hooks": [
+        {
+          "on": "onFatal",
+          "effects": [
+            {
+              "type": "surviveFatal"
+            }
+          ],
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "aim": "self",
+          "chance": 0.25,
+          "when": {
+            "oncePerBattle": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "target.hp == 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.turn_tide",
+      "name": "守拙",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.long_drive"
+            ],
+            "sourceInitialHpRatioBelow": 0.5,
+            "sourceBarrierId": "lingxiao.barrier.waiting"
+          },
+          "damageResultFactor": 1.12
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.final_refund",
+      "name": "决胜",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "resourceGain": {
+            "resourceId": "combat.resource.rage",
+            "amount": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.mountains",
+      "name": "山河",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "restExemptionChance": 0.15
+        }
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "id": "lingxiao.path.zhanchen",
+      "name": "斩尘证道",
+      "description": "用[[惊鸿掠影]]提高速度，再用[[断尘]]集中攻击1名敌人。激活经脉「[[无敌]]」后，[[断尘]]可造成4段[[物理伤害]]。",
+      "requiresConnectedNodes": true,
+      "nodes": [
+        {
+          "id": "lingxiao.node.zhanchen.light_step",
+          "name": "轻身",
+          "layer": 1,
+          "slot": 1,
+          "description": "速度提高4%。",
+          "panel": [
+            {
+              "attr": "speed",
+              "value": 1.04,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.hone",
+          "name": "砺锋",
+          "layer": 1,
+          "slot": 2,
+          "description": "物攻提高3%。",
+          "panel": [
+            {
+              "attr": "physicalAtk",
+              "value": 1.03,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.spirit",
+          "name": "行神",
+          "layer": 1,
+          "slot": 3,
+          "description": "法防提高5%。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "value": 1.05,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.long_shadow",
+          "name": "翩鸿",
+          "layer": 2,
+          "slot": 1,
+          "description": "[[惊鸿]]延长1回合。",
+          "passives": [
+            "lingxiao.passive.zhanchen.long_shadow"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.sweep",
+          "name": "临兵",
+          "layer": 2,
+          "slot": 2,
+          "description": "[[断尘]]的直接[[物理伤害]]提高5%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.sweep"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.breach",
+          "name": "破势",
+          "layer": 2,
+          "slot": 3,
+          "description": "[[临渊]]对[[副目标]]的伤害比例提高7%，最高为100%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.breach"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.chase_cloud",
+          "name": "追云",
+          "layer": 3,
+          "slot": 1,
+          "description": "对速度低于自身的敌人，主动单体物理神通伤害提高5%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.chase_cloud"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.pierce_spirit",
+          "name": "弑神",
+          "layer": 3,
+          "slot": 2,
+          "description": "[[破极剑意]]期间，主动单体物理神通忽视目标6%物防。",
+          "passives": [
+            "lingxiao.passive.zhanchen.pierce_spirit"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.suppress_revival",
+          "name": "凌尘",
+          "layer": 3,
+          "slot": 3,
+          "description": "[[断尘]]对敌方灵兽造成致死伤害时，该次[[神佑]]概率降低15%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.suppress_revival"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.guide_blade",
+          "name": "引锋",
+          "layer": 4,
+          "slot": 1,
+          "description": "[[惊鸿]][[格挡]]概率提高5%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.guide_blade"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.strike_bloom",
+          "name": "催花",
+          "layer": 4,
+          "slot": 2,
+          "description": "[[长驱直入]]的直接[[物理伤害]]提高10%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.strike_bloom"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.low_sweep",
+          "name": "行气",
+          "layer": 4,
+          "slot": 3,
+          "description": "气血低于30%时，[[临渊]]伤害提高10%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.low_sweep"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.keen_edge",
+          "name": "惊锋",
+          "layer": 5,
+          "slot": 1,
+          "description": "每回合首次以主动直接物理攻击击倒敌人时获得1层[[惊锋]]。每层物理暴击率提高2%，最多3层，倒地清空。",
+          "passives": [
+            "lingxiao.passive.zhanchen.keen_edge"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.heavy_wound",
+          "name": "重挫",
+          "layer": 5,
+          "slot": 2,
+          "description": "[[长驱直入]]的[[流血]]每次追加[[心法等级]]50%的[[固定伤害]]，向下取整。",
+          "patches": [
+            {
+              "skillId": "lingxiao.skill.long_drive",
+              "operation": "replaceStatusId",
+              "from": "lingxiao.status.wound",
+              "to": "lingxiao.status.wound_heavy"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.dull_blade",
+          "name": "无锋",
+          "layer": 5,
+          "slot": 3,
+          "description": "受到的直接[[物理伤害]]降低5%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.dull_blade"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.north_wind",
+          "name": "朔风",
+          "layer": 6,
+          "slot": 1,
+          "description": "上回合未[[剑息]]、未以主动出手造成伤害，本回合下次[[断尘]]伤害提高8%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.north_wind"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.extend_aura",
+          "name": "肃杀",
+          "layer": 6,
+          "slot": 2,
+          "description": "[[断尘]]击倒[[首目标]]时，已有的[[破极剑意]]延长1回合，最多留存5回合。",
+          "passives": [
+            "lingxiao.passive.zhanchen.extend_aura"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.break_enemy",
+          "name": "折敌",
+          "layer": 6,
+          "slot": 3,
+          "description": "[[断尘]]直接击倒人物[[首目标]]时施加2回合[[重创]]，[[受疗]]降低30%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.break_enemy"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.assault_reward",
+          "name": "剑修精进",
+          "layer": 7,
+          "slot": 1,
+          "description": "物攻提高40点。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "physicalAtk",
+              "value": 40,
+              "mode": "add"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.invincible",
+          "name": "无敌",
+          "layer": 7,
+          "slot": 2,
+          "description": "[[断尘]]改为造成4段[[物理伤害]]，各段的物理攻击倍率依次为85%、95%、105%、115%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.invincible"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.assault_mastery",
+          "name": "贯通",
+          "layer": 7,
+          "slot": 3,
+          "description": "物攻提高40点。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "physicalAtk",
+              "value": 40,
+              "mode": "add"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.path.guiyi",
+      "name": "万剑归一",
+      "description": "以[[惊雷]]站场反击，蓄[[战意]]施展绝技，最终以山河争取免去[[剑息]]。",
+      "requiresConnectedNodes": true,
+      "nodes": [
+        {
+          "id": "lingxiao.node.guiyi.dull_blade",
+          "name": "无锋",
+          "layer": 1,
+          "slot": 1,
+          "description": "物防提高5%。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "value": 1.05,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.low_strike",
+          "name": "行气",
+          "layer": 1,
+          "slot": 2,
+          "description": "气血低于50%时，主动单体物理神通伤害提高5%。",
+          "passives": [
+            "lingxiao.passive.guiyi.low_strike"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.hone",
+          "name": "砺锋",
+          "layer": 1,
+          "slot": 3,
+          "description": "物攻提高3%。",
+          "panel": [
+            {
+              "attr": "physicalAtk",
+              "value": 1.03,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.shield_body",
+          "name": "护身",
+          "layer": 2,
+          "slot": 1,
+          "description": "[[惊雷护盾]]生效时，[[格挡]]以外的直接[[物理伤害]]降低5%。",
+          "passives": [
+            "lingxiao.passive.guiyi.shield_body"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.break_formation",
+          "name": "破阵",
+          "layer": 2,
+          "slot": 2,
+          "description": "[[临渊]]对[[副目标]]的伤害比例提高5%，最高为100%。",
+          "passives": [
+            "lingxiao.passive.guiyi.break_formation"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.blade_ring",
+          "name": "锋鸣",
+          "layer": 2,
+          "slot": 3,
+          "description": "[[万锋归一]]对非人物目标忽视6%物防。",
+          "passives": [
+            "lingxiao.passive.guiyi.blade_ring"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.sheathe",
+          "name": "敛锋",
+          "layer": 3,
+          "slot": 1,
+          "description": "[[惊雷护盾]]额外增加[[境界等级]]的300%。",
+          "passives": [
+            "lingxiao.passive.guiyi.sheathe"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.build_momentum",
+          "name": "蓄势",
+          "layer": 3,
+          "slot": 2,
+          "description": "气血低于50%且自身[[惊雷护盾]]有效时，可同时支付[[护盾]]和气血发动[[断尘]]，下回合[[剑息]]。",
+          "passives": [
+            "lingxiao.passive.guiyi.build_momentum"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.rage_refund",
+          "name": "冲冠",
+          "layer": 3,
+          "slot": 3,
+          "description": "[[万锋归一]]击倒[[首目标]]后返还15点[[战意]]。",
+          "passives": [
+            "lingxiao.passive.guiyi.rage_refund"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.hold_guard",
+          "name": "持守",
+          "layer": 4,
+          "slot": 1,
+          "description": "[[惊雷护盾]]被击破后，物攻加成延长1回合。",
+          "passives": [
+            "lingxiao.passive.guiyi.hold_guard"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.mad_blade",
+          "name": "狂戈",
+          "layer": 4,
+          "slot": 2,
+          "description": "主动使用物理神通击倒，每回合最多获得1层，每层增加[[境界等级]]20%的物攻（向下取整且至少为1），最多5层。倒地清空。",
+          "passives": [
+            "lingxiao.passive.guiyi.mad_blade"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.armor",
+          "name": "镇甲",
+          "layer": 4,
+          "slot": 3,
+          "description": "物防提高6%。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "value": 1.06,
+              "mode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.return_blade",
+          "name": "挡锋",
+          "layer": 5,
+          "slot": 1,
+          "description": "[[惊雷]]反击伤害提高10%。",
+          "passives": [
+            "lingxiao.passive.guiyi.return_blade"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.focus",
+          "name": "凝神",
+          "layer": 5,
+          "slot": 2,
+          "description": "[[抗封]]提高10点。",
+          "panel": [
+            {
+              "attr": "sealResist",
+              "value": 10,
+              "mode": "add"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.overrun",
+          "name": "越阵",
+          "layer": 5,
+          "slot": 3,
+          "description": "[[万锋归一]]忽视目标6%物防。",
+          "passives": [
+            "lingxiao.passive.guiyi.overrun"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.keep_alive",
+          "name": "守命",
+          "layer": 6,
+          "slot": 1,
+          "description": "受敌方致死直接攻击时，有25%概率留1点气血，每场战斗最多生效1次。",
+          "passives": [
+            "lingxiao.passive.guiyi.keep_alive"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.turn_tide",
+          "name": "守拙",
+          "layer": 6,
+          "slot": 2,
+          "description": "[[惊雷护盾]]有效且出手前气血低于50%，[[长驱直入]]伤害提高12%。",
+          "passives": [
+            "lingxiao.passive.guiyi.turn_tide"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.final_refund",
+          "name": "决胜",
+          "layer": 6,
+          "slot": 3,
+          "description": "[[万锋归一]]击倒[[首目标]]后额外返还10点[[战意]]。",
+          "passives": [
+            "lingxiao.passive.guiyi.final_refund"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.guard_reward",
+          "name": "剑守精进",
+          "layer": 7,
+          "slot": 1,
+          "description": "最大气血提高280点。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "maxHp",
+              "value": 280,
+              "mode": "add"
+            }
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.mountains",
+          "name": "山河",
+          "layer": 7,
+          "slot": 2,
+          "description": "[[断尘]]整次施放后有15%概率免除当次[[剑息]]。",
+          "passives": [
+            "lingxiao.passive.guiyi.mountains"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.guard_mastery",
+          "name": "贯通",
+          "layer": 7,
+          "slot": 3,
+          "description": "最大气血提高280点。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "maxHp",
+              "value": 280,
+              "mode": "add"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
